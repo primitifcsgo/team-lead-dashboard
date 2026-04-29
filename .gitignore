@@ -1,0 +1,29 @@
+# OAuth credentials & tokens — NEVER commit
+.gc-config.json
+.gc-token.json
+*.token.json
+*.config.json
+
+# Backup exports
+dashboard-backup-*.json
+
+# Node
+node_modules/
+npm-debug.log
+.npm
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Build artefacts
+dist/
+build/
+
+# Local-only
+.env
+.env.local

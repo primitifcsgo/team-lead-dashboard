@@ -1,0 +1,2408 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Berlin Dusk palette — concrete, terracotta, brass, sage */
+    --bg: #15110e;                       /* warm near-black, betonový odstín */
+    --bg-2: #1d1815;
+    --card: rgba(34, 28, 24, 0.78);      /* betonově šedá s hřejivou podbarvou */
+    --card-2: rgba(48, 40, 35, 0.9);
+    --border: rgba(232, 220, 196, 0.08);
+    --border-2: rgba(232, 220, 196, 0.18);
+    --text: #ebe3d1;                     /* cream / Raufaser */
+    --muted: #a89684;                    /* warm gray */
+    --muted-2: #6f5f52;
+    --accent: #d97757;                   /* terakota */
+    --accent-2: #b85c3e;                 /* burnt sienna */
+    --ok: #7fa883;                       /* sage */
+    --warn: #c9a74e;                     /* mosaz / mustard */
+    --err: #c25450;                      /* brick */
+    --strike: #554a42;
+    --shadow: 0 10px 30px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.7);
+    /* Solid, flat gradients — no neon glow */
+    --grad-1: linear-gradient(135deg, #d97757 0%, #c9a74e 100%); /* terakota → mustard */
+    --grad-2: linear-gradient(135deg, #e08b4f 0%, #c25450 100%); /* orange → brick */
+    --grad-3: linear-gradient(135deg, #4a7c7e 0%, #7fa3b5 100%); /* teal → Spree */
+    --grad-4: linear-gradient(135deg, #7fa883 0%, #4a7c7e 100%); /* sage → teal */
+    --grad-5: linear-gradient(135deg, #c9a74e 0%, #d97757 100%); /* mustard → terakota */
+    --grad-6: linear-gradient(135deg, #744444 0%, #c25450 100%); /* wine → brick */
+  }
+  html, body {
+    background: var(--bg);
+    position: relative; overflow-x: hidden;
+    font-family: 'Inter', 'Space Grotesk', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: -0.01em;
+  }
+  body::before {
+    /* Berlínský soumrak — terakota nahoře, benzín dole */
+    content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(1000px 500px at 15% -10%, rgba(217, 119, 87, 0.14), transparent 60%),
+      radial-gradient(800px 500px at 90% 10%,   rgba(201, 167, 78, 0.10), transparent 60%),
+      radial-gradient(900px 500px at 50% 110%,  rgba(74, 124, 126, 0.10), transparent 60%);
+  }
+  body::after {
+    /* Film grain / noisy paper */
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.92  0 0 0 0 0.89  0 0 0 0 0.78  0 0 0 0.045 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+  button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
+  input, textarea, select { font: inherit; color: inherit; background: transparent; border: 0; outline: 0; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2a3042; border-radius: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 40px 28px 60px; }
+
+  /* ===== Header ===== */
+  .hero { text-align: center; padding: 40px 8px 20px; }
+  .hero .greet {
+    color: var(--muted); font-size: 11px; letter-spacing: 5px; text-transform: uppercase;
+    font-weight: 600; padding: 4px 0;
+  }
+  .hero .greet::before { content: "— "; color: var(--accent); }
+  .hero .greet::after  { content: " —"; color: var(--accent); }
+  .hero .clock {
+    font-size: 108px; font-weight: 800; letter-spacing: -4px; line-height: 0.95;
+    margin: 12px 0 10px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.3);
+    position: relative;
+    display: inline-block;
+  }
+  .hero .clock::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 3px;
+    background: var(--grad-1);
+    transform-origin: left;
+    animation: barPulse 4s ease-in-out infinite;
+  }
+  @keyframes barPulse { 0%,100%{transform:scaleX(0.3)} 50%{transform:scaleX(1)} }
+  .hero .date {
+    color: var(--muted); font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    font-weight: 500;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+  }
+  .hero .date .dow { color: var(--accent); font-weight: 700; }
+
+  /* ===== Favorites ===== */
+  .fav-wrap { margin: 18px auto 26px; text-align: center; }
+  .fav-label {
+    color: var(--muted-2); font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+    margin-bottom: 14px; font-family: 'JetBrains Mono', 'Consolas', monospace; font-weight: 600;
+  }
+  .fav-label .add { color: var(--accent); cursor: pointer; margin-left: 6px; font-size: 13px; }
+  .fav-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .fav {
+    width: 92px; padding: 12px 6px 10px; border-radius: 2px;
+    background: var(--card); border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    text-decoration: none; color: var(--text); position: relative;
+    transition: transform .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .fav:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--card-2); }
+  .fav img { width: 30px; height: 30px; border-radius: 3px; background: #fff; }
+  .fav .favicon-fallback {
+    width: 30px; height: 30px; border-radius: 3px;
+    background: var(--grad-1); color: var(--bg);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
+  }
+  .fav .label {
+    font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase;
+    font-family: 'JetBrains Mono', 'Consolas', monospace; font-weight: 500;
+  }
+  .fav .del { position: absolute; top: 4px; right: 6px; font-size: 12px; color: var(--muted-2); opacity: 0; }
+  .fav:hover .del { opacity: 1; }
+
+  .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border) 20%, var(--border) 80%, transparent); margin: 12px 0 22px; }
+
+  /* ===== Grid ===== */
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+  @media (max-width: 1100px) { .span-3 { grid-column: span 2; } }
+  @media (max-width: 720px) { .span-2, .span-3 { grid-column: span 1; } }
+
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 4px;                                /* ostřejší, industriální */
+    padding: 20px 20px 18px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; min-height: 220px;
+    position: relative; overflow: hidden;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--card-accent, var(--grad-1));
+    opacity: 1;
+  }
+  /* Subtle paper-texture vignette */
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 100% 0%, rgba(217, 119, 87, 0.06), transparent 50%);
+  }
+  .card:hover {
+    border-color: var(--border-2);
+    box-shadow: 0 14px 30px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.7);
+    transform: translateY(-1px);
+  }
+  .card.dragging { opacity: 0.35; transform: scale(0.96); cursor: grabbing !important; }
+  .card.drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), inset 0 0 0 1px var(--accent); }
+  .card.drag-over::before { height: 6px; }
+  /* Berlin palette map */
+  .card[data-id="weather"]    { --card-accent: var(--grad-3); } /* Spree teal */
+  .card[data-id="planner"]    { --card-accent: var(--grad-1); } /* terakota */
+  .card[data-id="today"]      { --card-accent: var(--grad-4); } /* sage */
+  .card[data-id="tomorrow"]   { --card-accent: var(--grad-4); } /* sage */
+  .card[data-id="habits"]     { --card-accent: var(--grad-5); } /* mustard */
+  .card[data-id="team"]       { --card-accent: var(--grad-6); } /* wine */
+  .card[data-id="standup"]    { --card-accent: var(--grad-2); } /* brick */
+  .card[data-id="pomodoro"]   { --card-accent: var(--grad-2); } /* brick */
+  .card[data-id="quicklinks"] { --card-accent: var(--grad-5); } /* mustard */
+  .card[data-id="gcal-oauth"] { --card-accent: var(--grad-1); } /* terakota */
+  .card[data-id="gtasks"]     { --card-accent: var(--grad-4); } /* sage */
+  /* Google Tasks styling */
+  .gt-lists { display: flex; gap: 4px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+  .gt-lists::-webkit-scrollbar { display: none; }
+  .gt-list-btn {
+    padding: 6px 12px; border-radius: 2px; background: transparent; border: 1px solid var(--border);
+    color: var(--muted); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700;
+    font-family: 'JetBrains Mono', 'Consolas', monospace; white-space: nowrap; cursor: pointer;
+  }
+  .gt-list-btn:hover { color: var(--text); border-color: var(--border-2); }
+  .gt-list-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .gt-items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; max-height: 380px; }
+  .gt-item { display: grid; grid-template-columns: 20px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 8px; border-radius: 3px; }
+  .gt-item:hover { background: var(--card-2); }
+  .gt-cb {
+    width: 18px; height: 18px; border: 1.5px solid var(--muted-2); border-radius: 2px;
+    display: grid; place-items: center; cursor: pointer; transition: all .12s ease;
+  }
+  .gt-cb:hover { border-color: var(--accent); }
+  .gt-item.done .gt-cb { background: var(--ok); border-color: var(--ok); }
+  .gt-item.done .gt-cb::after { content: "\2713"; color: var(--bg); font-size: 12px; font-weight: 900; }
+  .gt-item.done .gt-txt { color: var(--strike); text-decoration: line-through; }
+  .gt-txt { font-size: 14px; cursor: text; line-height: 1.35; word-break: break-word; }
+  .gt-due { font-size: 10px; color: var(--warn); font-family: 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: 1px; }
+  .gt-due.overdue { color: var(--err); }
+  .gt-del { color: var(--muted-2); opacity: 0; padding: 2px 6px; border-radius: 3px; font-size: 14px; line-height: 1; }
+  .gt-item:hover .gt-del { opacity: 1; }
+  .gt-del:hover { color: var(--err); background: rgba(194, 84, 80, 0.12); }
+  .gt-add { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .gt-add input[type="text"] { padding: 8px 10px; border-radius: 2px; background: var(--card-2); border: 1px solid var(--border); color: var(--text); font-family: inherit; }
+  .gt-add input[type="date"] { padding: 8px; border-radius: 2px; background: var(--card-2); border: 1px solid var(--border); color: var(--muted); width: 130px; font-family: inherit; }
+  .gt-add button {
+    background: var(--accent); width: 38px; height: 38px; border-radius: 2px;
+    color: var(--bg); font-weight: 900; font-size: 20px; border: 0;
+  }
+  .gt-add button:hover { background: var(--warn); }
+  .gt-notes-preview { font-size: 11px; color: var(--muted-2); margin-top: 2px; font-style: italic; }
+  .card-head .tools button.active { background: var(--card-2); color: var(--accent); border: 1px solid var(--border-2); }
+  .gc-setup { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 30px 20px; text-align: center; gap: 14px; }
+  .gc-setup .gc-icon { font-size: 44px; filter: drop-shadow(0 4px 18px rgba(34, 211, 238, 0.5)); }
+  .gc-setup h4 { margin: 0; font-size: 16px; }
+  .gc-setup p { margin: 0; color: var(--muted); font-size: 13px; max-width: 420px; line-height: 1.5; }
+  .gc-btn { padding: 10px 18px; border-radius: 10px; background: var(--grad-3); color: #071926; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; border: 0; }
+  .gc-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .gc-btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border-2); }
+  .gc-grid { display: grid; grid-template-columns: 50px repeat(7, 1fr); gap: 1px; background: var(--border); border-radius: 3px; overflow: hidden; flex: 1; min-height: 360px; font-size: 11px; position: relative; }
+  .gc-cell { background: var(--card-2); padding: 2px 4px; }
+  .gc-hour-label { background: var(--card); color: var(--muted-2); text-align: right; padding-right: 6px; font-size: 10px; line-height: 32px; border-right: 1px solid var(--border); position: sticky; left: 0; z-index: 2; font-family: 'JetBrains Mono', monospace; }
+  .gc-day-header { background: var(--card); color: var(--text); text-align: center; padding: 6px 2px; font-weight: 700; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 3; }
+  .gc-day-header.today { background: var(--card-2); color: var(--accent); }
+  .gc-day-header .dow { font-size: 10px; color: var(--muted-2); text-transform: uppercase; letter-spacing: 1px; }
+  .gc-day-header .num { font-size: 14px; margin-top: 2px; }
+  .gc-day-col { background: var(--card-2); position: relative; min-height: calc(24 * 32px); }
+  .gc-day-col.today { background: rgba(139, 92, 246, 0.05); }
+  .gc-event {
+    position: absolute; left: 2px; right: 2px;
+    background: var(--gc-color, #8b5cf6);
+    color: white; border-radius: 6px; padding: 3px 5px;
+    font-size: 10px; line-height: 1.2; overflow: hidden;
+    border-left: 3px solid rgba(0,0,0,0.25); cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+  .gc-event:hover { filter: brightness(1.15); z-index: 5; }
+  .gc-event .gc-time { opacity: .85; font-size: 9px; }
+  .gc-scroll { flex: 1; overflow: auto; border-radius: 3px; max-height: 340px; }
+  .gc-now-line { position: absolute; left: 50px; right: 0; height: 2px; background: var(--err); z-index: 4; pointer-events: none; box-shadow: 0 0 8px rgba(194,84,80,0.6); }
+  .gc-now-line::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--err); }
+  .gc-legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 0; font-size: 11px; color: var(--muted); }
+  .gc-legend .chip { display: inline-flex; align-items: center; gap: 6px; }
+  .gc-legend .sw { width: 10px; height: 10px; border-radius: 3px; }
+  /* Drag handle + entire card-head area is draggable */
+  .card-head {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .card-head:active { cursor: grabbing; }
+  .card-head .tools,
+  .card-head .tools *,
+  .card-head .badge { cursor: default; }
+  .drag-handle {
+    cursor: grab; padding: 4px 7px; border-radius: 3px; color: var(--muted-2);
+    user-select: none; margin-right: 4px;
+    background: var(--card-2); border: 1px solid var(--border);
+    font-size: 12px; line-height: 1; font-weight: 900; letter-spacing: -1px;
+    transition: all .12s ease;
+  }
+  .drag-handle:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); transform: scale(1.08); }
+  .drag-handle:active { cursor: grabbing; }
+
+  /* Card size controls */
+  .card-head .size-ctrl { display: flex; gap: 2px; margin-right: 4px; }
+  .card-head .size-ctrl button {
+    width: 22px; height: 22px; border-radius: 6px; font-size: 10px;
+    color: var(--muted-2); font-weight: 700;
+  }
+  .card-head .size-ctrl button:hover { background: var(--card-2); color: var(--text); }
+  .card-head .size-ctrl button.active { background: var(--accent-2); color: white; }
+  .card-head .hide-card { color: var(--muted-2); font-size: 14px; padding: 2px 6px; border-radius: 6px; }
+  .card-head .hide-card:hover { background: rgba(251,113,133,0.15); color: var(--err); }
+
+  /* Hidden card placeholder in "layout mode" */
+  .card.hidden-card { display: none; }
+
+  /* Top toolbar */
+  .toptool { position: fixed; top: 16px; right: 16px; display: flex; gap: 6px; z-index: 50; }
+  .toptool button {
+    background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border-2); border-radius: 2px; padding: 8px 14px;
+    color: var(--muted); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+    display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: var(--shadow);
+  }
+  .toptool button:hover { border-color: var(--accent); color: var(--accent); background: var(--card-2); }
+  .toptool button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+  /* Hidden cards list in layout mode */
+  .hidden-cards-panel {
+    background: var(--card); border: 1px dashed var(--border-2); border-radius: 14px;
+    padding: 12px; margin-bottom: 18px; display: none;
+  }
+  .hidden-cards-panel.show { display: block; }
+  .hidden-cards-panel .label { color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .hidden-cards-panel .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hidden-chip {
+    padding: 6px 12px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .hidden-chip:hover { color: var(--accent); border-color: var(--accent); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px; letter-spacing: 3px;
+    text-transform: uppercase; font-weight: 800;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+  }
+  .card-title .label { color: var(--text); }
+  .card-title .emoji { opacity: 0.7; filter: grayscale(0.3); }
+  .card-title .emoji { font-size: 16px; }
+  .card-head .tools { display: flex; gap: 8px; color: var(--muted-2); }
+  .card-head .tools button { padding: 2px 6px; border-radius: 6px; }
+  .card-head .tools button:hover { background: var(--card-2); color: var(--text); }
+  .badge { background: var(--card-2); border: 1px solid var(--border); padding: 2px 8px; border-radius: 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
+
+  /* ===== Weather ===== */
+  .w-top { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 12px; }
+  .w-icon { font-size: 56px; line-height: 1; }
+  .w-temp { font-size: 46px; font-weight: 300; }
+  .w-meta { color: var(--muted); font-size: 12.5px; }
+  .w-meta .w-cond { color: var(--text); font-size: 14px; margin-bottom: 4px; }
+  .w-hours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: auto; }
+  .w-h { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px; text-align: center; }
+  .w-h .hh { color: var(--muted-2); font-size: 11px; }
+  .w-h .ee { font-size: 18px; margin: 2px 0; }
+  .w-h .tt { font-size: 13px; font-weight: 600; }
+
+  /* ===== Calendar ===== */
+  .cal-section { margin-bottom: 12px; }
+  .cal-section:last-child { margin-bottom: 0; }
+  .cal-head { display: flex; justify-content: space-between; color: var(--muted-2); font-size: 11px; letter-spacing: 2px; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; }
+  .cal-head .tot { color: var(--accent); }
+  .cal-event { display: grid; grid-template-columns: 3px 1fr auto; gap: 10px; padding: 8px 4px; border-radius: 10px; align-items: center; }
+  .cal-event:hover { background: var(--card-2); }
+  .cal-event .bar { background: var(--ok); height: 100%; min-height: 28px; border-radius: 2px; }
+  .cal-event .name { font-size: 14px; font-weight: 600; }
+  .cal-event .sub { color: var(--muted-2); font-size: 12px; }
+  .cal-event .time { color: var(--muted); font-size: 12px; white-space: nowrap; text-align: right; }
+  .cal-event .dur { color: var(--accent); font-size: 12px; font-weight: 600; }
+  .cal-login { display: flex; justify-content: center; margin-top: 10px; }
+
+  /* ===== Planner ===== */
+  .pl-head { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .pl-head .nav { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); }
+  .pl-head .nav:hover { background: var(--card-2); color: var(--text); }
+  .pl-head .day { text-align: center; font-weight: 600; }
+  .pl-head .today-btn { padding: 4px 10px; border-radius: 8px; color: var(--accent); border: 1px solid var(--border); font-size: 12px; }
+  .pl-head .today-btn:hover { background: var(--card-2); }
+  .pl-list { display: flex; flex-direction: column; gap: 6px; flex: 1; overflow-y: auto; max-height: 200px; }
+  .pl-row { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; }
+  .pl-row:hover { background: var(--card-2); }
+  .pl-row .cb { width: 18px; height: 18px; border: 1.5px solid var(--border-2); border-radius: 5px; display: grid; place-items: center; cursor: pointer; }
+  .pl-row.done .cb { background: var(--accent); border-color: var(--accent); }
+  .pl-row.done .cb::after { content: "\2713"; color: white; font-size: 12px; font-weight: 800; }
+  .pl-row.done .txt { color: var(--strike); text-decoration: line-through; }
+  .pl-row .txt { font-size: 14px; }
+  .pl-row .t { color: var(--muted-2); font-size: 12px; }
+  .pl-row .x { color: var(--muted-2); opacity: 0; }
+  .pl-row:hover .x { opacity: 1; }
+  .pl-row .x:hover { color: var(--err); }
+  .pl-add { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .pl-add input[type="text"] { padding: 8px 10px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); }
+  .pl-add input[type="time"] { padding: 8px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); color: var(--muted); width: 100px; }
+  .pl-add button.add {
+    background: var(--accent); width: 38px; height: 38px; border-radius: 2px;
+    color: var(--bg); font-weight: 900; font-size: 20px;
+    transition: background .12s ease;
+  }
+  .pl-add button.add:hover { background: var(--warn); }
+
+  /* ===== Habits ===== */
+  .hb-list { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .hb-item { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 4px 0; }
+  .hb-ring { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-2); display: grid; place-items: center; cursor: pointer; }
+  .hb-ring.done { background: var(--ok); border-color: var(--ok); }
+  .hb-ring.done::after { content: "\2713"; color: #0a1a14; font-weight: 800; font-size: 12px; }
+  .hb-name { font-size: 14px; }
+  .hb-streak { color: var(--warn); font-size: 12px; font-weight: 700; display: flex; gap: 3px; align-items: center; }
+  .hb-week { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 4px; }
+  .hb-d { background: var(--card-2); border: 1px solid var(--border); border-radius: 6px; text-align: center; padding: 4px 0; font-size: 11px; color: var(--muted-2); }
+  .hb-d.today { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .hb-d.checked { background: var(--ok); color: #0a1a14; border-color: var(--ok); font-weight: 700; }
+  .hb-add { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .hb-add input { padding: 8px 10px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); }
+  .hb-del { color: var(--muted-2); opacity: 0; }
+  .hb-item:hover .hb-del { opacity: 1; }
+  .hb-del:hover { color: var(--err); }
+
+  /* ===== Pomodoro ===== */
+  .pom { display: flex; flex-direction: column; align-items: center; gap: 12px; flex: 1; justify-content: center; }
+  .pom-time { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); letter-spacing: -2px; }
+  .pom-mode { display: flex; gap: 6px; }
+  .pom-mode button { padding: 4px 10px; border-radius: 8px; color: var(--muted); font-size: 12px; }
+  .pom-mode button.active { background: var(--card-2); color: var(--accent); border: 1px solid var(--border-2); }
+  .pom-ctrls { display: flex; gap: 8px; }
+  .pom-ctrls button { padding: 8px 18px; border-radius: 10px; background: var(--accent-2); color: white; font-weight: 600; }
+  .pom-ctrls button.secondary { background: var(--card-2); color: var(--muted); border: 1px solid var(--border); }
+  .pom-ctrls button:hover { filter: brightness(1.1); }
+  .pom-stats { color: var(--muted-2); font-size: 12px; }
+
+  /* ===== 1:1 Tracker ===== */
+  .tm-list { display: flex; flex-direction: column; gap: 8px; flex: 1; overflow-y: auto; max-height: 260px; }
+  .tm-row { display: grid; grid-template-columns: 32px 1fr auto auto; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); }
+  .tm-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #6d78ff, #b47cff); color: white; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .tm-name { font-weight: 600; font-size: 14px; }
+  .tm-note { color: var(--muted-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .tm-since { font-size: 11px; color: var(--muted); text-align: right; }
+  .tm-since.overdue { color: var(--err); font-weight: 700; }
+  .tm-since.soon { color: var(--warn); }
+  .tm-edit { color: var(--muted-2); opacity: 0; }
+  .tm-row:hover .tm-edit { opacity: 1; }
+  .tm-add { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .tm-add input { padding: 8px 10px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); }
+
+  /* ===== Standup & blockers ===== */
+  .sb-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .sb-tab { padding: 4px 10px; border-radius: 8px; color: var(--muted); font-size: 12px; }
+  .sb-tab.active { background: var(--card-2); color: var(--accent); border: 1px solid var(--border-2); }
+  .sb-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: 260px; }
+  .sb-row { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); }
+  .sb-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
+  .sb-row.blocker .dot { background: var(--err); }
+  .sb-row.resolved .dot { background: var(--ok); }
+  .sb-row.resolved .txt { color: var(--strike); text-decoration: line-through; }
+  .sb-row .txt { font-size: 13px; word-break: break-word; }
+  .sb-row .meta { color: var(--muted-2); font-size: 11px; margin-top: 4px; }
+  .sb-row .act { display: flex; flex-direction: column; gap: 2px; color: var(--muted-2); opacity: 0; }
+  .sb-row:hover .act { opacity: 1; }
+  .sb-row .act button:hover { color: var(--text); }
+  .sb-add { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .sb-add input { padding: 8px 10px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); }
+
+  /* ===== Quick links per project ===== */
+  .ql-projects { display: flex; flex-direction: column; gap: 14px; }
+  .ql-proj { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--card-2); }
+  .ql-proj-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .ql-proj-name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .ql-proj-swatch { width: 10px; height: 10px; border-radius: 3px; }
+  .ql-proj-tools { color: var(--muted-2); display: flex; gap: 4px; }
+  .ql-proj-tools button:hover { color: var(--text); }
+  .ql-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ql-link { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 12px; }
+  .ql-link:hover { border-color: var(--accent); color: var(--accent); }
+  .ql-link .del { color: var(--muted-2); opacity: 0; font-size: 14px; line-height: 1; }
+  .ql-link:hover .del { opacity: 1; }
+  .ql-link .del:hover { color: var(--err); }
+  .ql-add-link { color: var(--muted); border: 1px dashed var(--border-2); }
+  .ql-add-proj { text-align: center; color: var(--muted); font-size: 12px; padding: 8px; border: 1px dashed var(--border-2); border-radius: 10px; cursor: pointer; }
+  .ql-add-proj:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ===== Modal ===== */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--border-2); border-radius: 16px; padding: 22px; width: 100%; max-width: 440px; box-shadow: var(--shadow); }
+  .modal h3 { margin: 0 0 14px; font-size: 16px; }
+  .modal .field { margin-bottom: 10px; }
+  .modal .field label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  .modal .field input, .modal .field textarea, .modal .field select { width: 100%; padding: 8px 10px; background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; }
+  .modal .field textarea { min-height: 80px; resize: vertical; }
+  .modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .modal .actions button { padding: 8px 14px; border-radius: 10px; }
+  .modal .actions .primary { background: var(--accent-2); color: white; font-weight: 600; }
+  .modal .actions .primary:hover { background: var(--accent); }
+  .modal .actions .secondary { background: var(--card-2); color: var(--muted); border: 1px solid var(--border); }
+  .modal .actions .danger { background: transparent; color: var(--err); margin-right: auto; }
+
+  .empty { color: var(--muted-2); font-size: 13px; text-align: center; padding: 20px 0; }
+
+  /* subtle fade-in */
+  .card { animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<!-- ========== TOP TOOLBAR ========== -->
+<div class="toptool">
+  <button id="tt-layout" title="Režim rozložení">⚙ Layout</button>
+  <button id="tt-export" title="Stáhnout zálohu JSON">⤓ Export</button>
+  <button id="tt-import" title="Nahrát zálohu JSON">⤒ Import</button>
+  <input type="file" id="tt-import-file" accept="application/json,.json" style="display:none" />
+</div>
+
+<div class="page">
+
+  <!-- ========== HERO ========== -->
+  <section class="hero">
+    <div class="greet" id="greet">Dobré odpoledne</div>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date"><span class="dow">—</span> · — —</div>
+  </section>
+
+  <!-- ========== FAVORITES ========== -->
+  <section class="fav-wrap">
+    <div class="fav-label">OBLÍBENÉ STRÁNKY <span class="add" id="fav-add">＋</span></div>
+    <div class="fav-row" id="fav-row"></div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ========== HIDDEN CARDS PANEL ========== -->
+  <div class="hidden-cards-panel" id="hidden-cards-panel">
+    <div class="label">Skryté karty (klikni pro zobrazení)</div>
+    <div class="chips" id="hidden-cards-chips"></div>
+  </div>
+
+  <!-- ========== DASHBOARD GRID (draggable) ========== -->
+  <section class="grid" id="dash-grid">
+    <!-- Weather -->
+    <div class="card" data-id="weather" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">⛅</span><span class="label" id="w-city-label">POČASÍ — BRNO</span></div>
+        <div class="tools"><button id="w-edit" title="Změnit město">⚙</button></div>
+      </div>
+      <div class="w-top">
+        <div class="w-icon" id="w-ic">☁</div>
+        <div style="flex:1">
+          <div class="w-temp"><span id="w-temp">—</span>°</div>
+          <div class="w-meta">
+            <div class="w-cond" id="w-cond">Načítám…</div>
+            <div id="w-minmax">Min —° / Max —°</div>
+            <div id="w-feels">Pocitově —°</div>
+            <div id="w-humwind">Vlhkost —% · Vítr —</div>
+            <div id="w-sun">☀ — · 🌇 —</div>
+          </div>
+        </div>
+      </div>
+      <div class="w-hours" id="w-hours"></div>
+    </div>
+
+    <!-- Planner -->
+    <div class="card" data-id="planner" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">🗓</span><span class="label">PLÁNOVAČ</span></div>
+        <div class="tools"><button id="pl-clear" title="Vymazat dokončené">🧹</button></div>
+      </div>
+      <div class="pl-head">
+        <button class="nav" id="pl-prev">◀</button>
+        <div class="day" id="pl-day">—</div>
+        <button class="nav" id="pl-next">▶</button>
+        <button class="today-btn" id="pl-today">Dnes</button>
+      </div>
+      <div class="pl-list" id="pl-list"></div>
+      <form class="pl-add" id="pl-form">
+        <input type="text" id="pl-txt" placeholder="Přidat úkol…" maxlength="120" />
+        <input type="time" id="pl-time" />
+        <button type="submit" class="add" title="Přidat">＋</button>
+      </form>
+    </div>
+
+    <!-- Today -->
+    <div class="card" data-id="today" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">✅</span><span class="label">DNEŠNÍ ÚKOLY</span></div>
+        <span class="badge" id="today-badge">0/0</span>
+      </div>
+      <div class="pl-list" id="today-list"></div>
+      <form class="pl-add" id="today-form">
+        <input type="text" id="today-txt" placeholder="Nový úkol na dnes…" maxlength="120" />
+        <input type="time" id="today-time" />
+        <button type="submit" class="add">＋</button>
+      </form>
+    </div>
+
+    <!-- Tomorrow -->
+    <div class="card" data-id="tomorrow" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">📆</span><span class="label">ZÍTŘEJŠÍ ÚKOLY</span></div>
+        <span class="badge" id="tomorrow-badge">0/0</span>
+      </div>
+      <div class="pl-list" id="tomorrow-list"></div>
+      <form class="pl-add" id="tomorrow-form">
+        <input type="text" id="tomorrow-txt" placeholder="Nový úkol na zítra…" maxlength="120" />
+        <input type="time" id="tomorrow-time" />
+        <button type="submit" class="add">＋</button>
+      </form>
+    </div>
+
+    <!-- Habits -->
+    <div class="card" data-id="habits" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">🏆</span><span class="label">NÁVYKY</span></div>
+        <div class="tools"><button id="hb-add-btn" title="Přidat">＋</button></div>
+      </div>
+      <div class="hb-list" id="hb-list"></div>
+      <form class="hb-add" id="hb-form" style="display:none">
+        <input type="text" id="hb-txt" placeholder="Název návyku…" maxlength="60" />
+        <button type="submit" class="add" style="background:var(--accent-2);width:36px;height:36px;border-radius:10px;color:white;font-weight:700;font-size:18px">＋</button>
+      </form>
+    </div>
+
+    <!-- 1:1 tracker -->
+    <div class="card" data-id="team" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">👥</span><span class="label">1:1 / TÝM</span></div>
+        <div class="tools"><button id="tm-add-btn" title="Přidat člena">＋</button></div>
+      </div>
+      <div class="tm-list" id="tm-list"></div>
+    </div>
+
+    <!-- Standup & blockers -->
+    <div class="card" data-id="standup" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">📝</span><span class="label">STAND-UP & BLOCKERY</span></div>
+        <div class="tools"><button id="sb-clear" title="Vyčistit vyřešené">🧹</button></div>
+      </div>
+      <div class="sb-tabs">
+        <button class="sb-tab active" data-tab="standup">Stand-up</button>
+        <button class="sb-tab" data-tab="blocker">Blockery</button>
+      </div>
+      <div class="sb-list" id="sb-list"></div>
+      <form class="sb-add" id="sb-form">
+        <input type="text" id="sb-txt" placeholder="Přidat poznámku…" maxlength="200" />
+        <button type="submit" class="add" style="background:var(--accent-2);width:36px;height:36px;border-radius:10px;color:white;font-weight:700;font-size:18px">＋</button>
+      </form>
+    </div>
+
+    <!-- Pomodoro -->
+    <div class="card" data-id="pomodoro" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">🍅</span><span class="label">POMODORO</span></div>
+        <div class="tools"><button id="pom-reset" title="Reset">⟳</button></div>
+      </div>
+      <div class="pom">
+        <div class="pom-mode">
+          <button data-pom="work" class="active">Work · 25</button>
+          <button data-pom="short">Break · 5</button>
+          <button data-pom="long">Long · 15</button>
+        </div>
+        <div class="pom-time" id="pom-time">25:00</div>
+        <div class="pom-ctrls">
+          <button id="pom-toggle">Start</button>
+          <button id="pom-skip" class="secondary">Skip</button>
+        </div>
+        <div class="pom-stats" id="pom-stats">Dokončeno dnes: 0 🍅</div>
+      </div>
+    </div>
+
+    <!-- Google Tasks -->
+    <div class="card" data-id="gtasks" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">📌</span><span class="label">GOOGLE TASKS</span></div>
+        <div class="tools">
+          <button id="gt-refresh" title="Obnovit" style="display:none">⟳</button>
+          <button id="gt-addlist" title="Nový seznam" style="display:none">+L</button>
+        </div>
+      </div>
+      <div id="gt-body" style="flex:1;display:flex;flex-direction:column;min-height:320px"></div>
+    </div>
+
+    <!-- Google Calendar (OAuth) -->
+    <div class="card span-2" data-id="gcal-oauth" draggable="true">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="drag-handle" title="Přetáhnout">⋮⋮</span>
+          <span class="emoji">🗓</span>
+          <span class="label">GOOGLE KALENDÁŘ</span>
+          <span id="gc-week-range" style="color:var(--muted);font-weight:500;letter-spacing:1px;margin-left:6px"></span>
+        </div>
+        <div class="tools" id="gc-tools">
+          <button id="gc-prev" title="Předchozí týden" style="display:none">◀</button>
+          <button id="gc-today" title="Dnes" style="display:none;font-size:10px;padding:4px 8px">DNES</button>
+          <button id="gc-next" title="Další týden" style="display:none">▶</button>
+          <button id="gc-refresh" title="Obnovit" style="display:none">⟳</button>
+          <button id="gc-signout" title="Odhlásit" style="display:none">⏻</button>
+          <button id="gc-setup" title="Nastavení">⚙</button>
+        </div>
+      </div>
+      <div id="gc-body" style="flex:1;display:flex;flex-direction:column;height:400px;max-height:400px;overflow:hidden"></div>
+    </div>
+
+    <div class="card span-3" data-id="quicklinks" draggable="true">
+      <div class="card-head">
+        <div class="card-title"><span class="drag-handle" title="Přetáhnout">⋮⋮</span><span class="emoji">🔗</span><span class="label">RYCHLÉ ODKAZY (PROJEKTY)</span></div>
+      </div>
+      <div class="ql-projects" id="ql-projects"></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ===== Modal ===== -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+// ============================================================
+// Utils
+// ============================================================
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v==null?d:JSON.parse(v); } catch { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
+const uid = () => Math.random().toString(36).slice(2, 10);
+const pad = n => String(n).padStart(2,'0');
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => { const d=new Date(); d.setHours(0,0,0,0); return d; };
+const tomorrow = () => { const d=today(); d.setDate(d.getDate()+1); return d; };
+const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+
+const CS_MONTHS = ['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'];
+const CS_DOW = ['Neděle','Pondělí','Úterý','Středa','Čtvrtek','Pátek','Sobota'];
+const CS_DOW_SHORT = ['Ne','Po','Út','St','Čt','Pá','So'];
+function fmtDateCZ(d) { return `${d.getDate()}. ${CS_MONTHS[d.getMonth()]} ${d.getFullYear()}`; }
+function fmtDayOnly(d) { return `${d.getDate()}. ${CS_MONTHS[d.getMonth()]}`; }
+
+// ============================================================
+// Hero: clock + greeting + date
+// ============================================================
+function tickClock() {
+  const now = new Date();
+  $('#clock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const h = now.getHours();
+  let g = 'Dobré ráno';
+  if (h >= 10 && h < 18) g = 'Dobré odpoledne';
+  else if (h >= 18 || h < 5) g = 'Dobrý večer';
+  const name = store.get('dashboard-name', '');
+  $('#greet').textContent = name ? `${g}, ${name}` : g;
+  $('#date').innerHTML = `<span class="dow">${CS_DOW[now.getDay()]}</span> · ${fmtDateCZ(now)}`;
+}
+
+// click greeting to set name
+$('#greet').addEventListener('click', () => {
+  openModal({
+    title: 'Tvoje jméno',
+    fields: [{ id: 'name', label: 'Jméno (zobrazí se v pozdravu)', value: store.get('dashboard-name','') }],
+    onSave(vals) { store.set('dashboard-name', vals.name.trim()); tickClock(); }
+  });
+});
+
+// ============================================================
+// Favorites
+// ============================================================
+const FAV_DEFAULTS = [
+  { name:'Facebook',    url:'https://facebook.com' },
+  { name:'YouTube',     url:'https://youtube.com' },
+  { name:'Reddit',      url:'https://reddit.com' },
+  { name:'Gmail',       url:'https://mail.google.com' },
+  { name:'HLTV',        url:'https://hltv.org' },
+  { name:'Seznam',      url:'https://seznam.cz' },
+  { name:'Twitter',     url:'https://twitter.com' },
+  { name:'TradingView', url:'https://tradingview.com' },
+];
+function favicon(url) {
+  try { const u = new URL(url); return `https://www.google.com/s2/favicons?sz=64&domain=${u.hostname}`; }
+  catch { return ''; }
+}
+function renderFavs() {
+  const favs = store.get('dashboard-favs', FAV_DEFAULTS);
+  const row = $('#fav-row');
+  row.innerHTML = '';
+  favs.forEach((f, i) => {
+    const a = document.createElement('a');
+    a.className = 'fav'; a.href = f.url; a.title = f.url;
+    const letter = (f.name || '?')[0].toUpperCase();
+    a.innerHTML = `
+      <img src="${favicon(f.url)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'favicon-fallback',textContent:'${letter}'}))" />
+      <div class="label">${escapeHtml(f.name)}</div>
+      <div class="del" title="Smazat">×</div>`;
+    a.querySelector('.del').addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      const cur = store.get('dashboard-favs', FAV_DEFAULTS);
+      cur.splice(i,1); store.set('dashboard-favs', cur); renderFavs();
+    });
+    row.appendChild(a);
+  });
+}
+$('#fav-add').addEventListener('click', () => {
+  openModal({
+    title: 'Přidat oblíbenou stránku',
+    fields: [
+      { id: 'name', label: 'Název', placeholder: 'Např. GitHub' },
+      { id: 'url',  label: 'URL',   placeholder: 'https://...' },
+    ],
+    onSave(vals) {
+      if (!vals.url) return;
+      let url = vals.url.trim();
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      const name = vals.name.trim() || new URL(url).hostname.replace(/^www\./,'');
+      const cur = store.get('dashboard-favs', FAV_DEFAULTS);
+      cur.push({ name, url });
+      store.set('dashboard-favs', cur);
+      renderFavs();
+    }
+  });
+});
+
+// ============================================================
+// Weather (mock + structure ready for wttr.in / open-meteo)
+// ============================================================
+// Weather codes → emoji + czech label (WMO)
+function wxCode(code) {
+  if (code===0)           return { i:'☀', t:'Jasno' };
+  if (code===1)           return { i:'🌤', t:'Převážně jasno' };
+  if (code===2)           return { i:'⛅', t:'Polojasno' };
+  if (code===3)           return { i:'☁', t:'Zataženo' };
+  if (code===45||code===48) return { i:'🌫', t:'Mlha' };
+  if (code>=51&&code<=57) return { i:'🌦', t:'Mrholení' };
+  if (code>=61&&code<=67) return { i:'🌧', t:'Déšť' };
+  if (code>=71&&code<=77) return { i:'🌨', t:'Sněžení' };
+  if (code>=80&&code<=82) return { i:'🌧', t:'Přeháňky' };
+  if (code>=85&&code<=86) return { i:'🌨', t:'Sněhové přeháňky' };
+  if (code>=95)           return { i:'⛈', t:'Bouřky' };
+  return { i:'☁', t:'—' };
+}
+async function geocode(city) {
+  const cached = store.get('dashboard-geo-'+city.toLowerCase(), null);
+  if (cached) return cached;
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=cs&format=json`);
+  const j = await r.json();
+  const g = j.results && j.results[0];
+  if (!g) throw new Error('Město nenalezeno');
+  const out = { lat: g.latitude, lon: g.longitude, name: g.name };
+  store.set('dashboard-geo-'+city.toLowerCase(), out);
+  return out;
+}
+async function fetchWeather(lat, lon) {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Prague';
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+    + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code`
+    + `&hourly=temperature_2m,weather_code`
+    + `&daily=temperature_2m_min,temperature_2m_max,sunrise,sunset`
+    + `&forecast_days=2&timezone=${encodeURIComponent(tz)}`;
+  const r = await fetch(url); return r.json();
+}
+async function renderWeather() {
+  const city = store.get('dashboard-city', 'Brno');
+  $('#w-city-label').textContent = `POČASÍ — ${city.toUpperCase()}`;
+  $('#w-cond').textContent = 'Načítám…';
+  try {
+    const g = await geocode(city);
+    const w = await fetchWeather(g.lat, g.lon);
+    const cur = w.current;
+    const wc = wxCode(cur.weather_code);
+    $('#w-ic').textContent = wc.i;
+    $('#w-temp').textContent = Math.round(cur.temperature_2m);
+    $('#w-cond').textContent = wc.t;
+    const dmin = Math.round(w.daily.temperature_2m_min[0]);
+    const dmax = Math.round(w.daily.temperature_2m_max[0]);
+    $('#w-minmax').textContent = `Min ${dmin}° / Max ${dmax}°`;
+    $('#w-feels').textContent = `Pocitově ${Math.round(cur.apparent_temperature)}°`;
+    $('#w-humwind').textContent = `Vlhkost ${cur.relative_humidity_2m}% · Vítr ${Math.round(cur.wind_speed_10m)} km/h`;
+    const sr = new Date(w.daily.sunrise[0]), ss = new Date(w.daily.sunset[0]);
+    $('#w-sun').textContent = `☀ ${pad(sr.getHours())}:${pad(sr.getMinutes())} · 🌇 ${pad(ss.getHours())}:${pad(ss.getMinutes())}`;
+    // next 7 hours
+    const now = new Date();
+    const times = w.hourly.time.map(t => new Date(t));
+    let startIdx = times.findIndex(t => t > now);
+    if (startIdx < 0) startIdx = 0;
+    const slice = [];
+    for (let i=0;i<7;i++) {
+      const idx = startIdx + i;
+      if (!times[idx]) break;
+      slice.push({ h: times[idx].getHours(), t: Math.round(w.hourly.temperature_2m[idx]), code: w.hourly.weather_code[idx] });
+    }
+    $('#w-hours').innerHTML = slice.map(h => `
+      <div class="w-h"><div class="hh">${pad(h.h)}:00</div><div class="ee">${wxCode(h.code).i}</div><div class="tt">${h.t}°</div></div>
+    `).join('');
+  } catch (e) {
+    $('#w-cond').textContent = 'Chyba: ' + (e.message||e);
+    $('#w-ic').textContent = '⚠';
+    $('#w-hours').innerHTML = '';
+  }
+}
+$('#w-edit').addEventListener('click', () => {
+  openModal({
+    title: 'Změnit město',
+    fields: [{ id: 'city', label: 'Město', value: store.get('dashboard-city','Brno') }],
+    onSave(vals) { store.set('dashboard-city', vals.city.trim() || 'Brno'); renderWeather(); }
+  });
+});
+
+// ============================================================
+// Calendar provider (mock; structure ready for Google Calendar API)
+// ------------------------------------------------------------
+// To swap to real Google Calendar API later, implement:
+//   calendarProvider = {
+//     async listEvents(fromISO, toISO) { ... returns [{id,title,start,end,calendar,color}] ... }
+//   }
+// using Google Identity Services + gapi.client.calendar.
+// ============================================================
+// --- iCal parser (minimal, handles VEVENT, DTSTART/DTEND with TZID or UTC or DATE) ---
+function icsUnfold(text) {
+  // RFC5545 line unfolding: next-line starting with space/tab continues previous
+  return text.replace(/\r\n/g,'\n').replace(/\n[ \t]/g,'');
+}
+function icsParseDate(val, params) {
+  // val like 20260415T170000Z or 20260415T170000 or 20260415
+  const isDate = params && /VALUE=DATE/i.test(params);
+  const m = val.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);
+  if (!m) return null;
+  const [,Y,Mo,D,h,mi,s,z] = m;
+  if (isDate || !h) return new Date(+Y, +Mo-1, +D);
+  if (z === 'Z') return new Date(Date.UTC(+Y, +Mo-1, +D, +h, +mi, +s||0));
+  // no Z → treat as local (ignoring TZID for simplicity — Teamup uses UTC, Google uses UTC-Z)
+  return new Date(+Y, +Mo-1, +D, +h, +mi, +s||0);
+}
+function icsParse(text) {
+  text = icsUnfold(text);
+  const events = [];
+  const lines = text.split('\n');
+  let cur = null;
+  for (const raw of lines) {
+    const line = raw.trim(); if (!line) continue;
+    if (line === 'BEGIN:VEVENT') { cur = {}; continue; }
+    if (line === 'END:VEVENT')   { if (cur && cur.start) events.push(cur); cur = null; continue; }
+    if (!cur) continue;
+    const ci = line.indexOf(':'); if (ci<0) continue;
+    const left = line.slice(0,ci), val = line.slice(ci+1);
+    const si = left.indexOf(';');
+    const key = si<0 ? left : left.slice(0,si);
+    const params = si<0 ? '' : left.slice(si+1);
+    switch (key) {
+      case 'SUMMARY':     cur.title = val.replace(/\\n/g,' ').replace(/\\,/g,','); break;
+      case 'LOCATION':    cur.location = val.replace(/\\,/g,','); break;
+      case 'DESCRIPTION': cur.desc = val; break;
+      case 'DTSTART':     cur.start = icsParseDate(val, params); break;
+      case 'DTEND':       cur.end   = icsParseDate(val, params); break;
+      case 'UID':         cur.uid = val; break;
+      case 'RRULE':       cur.rrule = val; break;
+    }
+  }
+  return events;
+}
+
+// Expand simple RRULEs (DAILY/WEEKLY/MONTHLY with optional INTERVAL, COUNT, UNTIL, BYDAY for weekly)
+function expandRecurrences(ev, fromDate, toDate) {
+  const out = [];
+  if (!ev.start) return out;
+  const origStart = ev.start, origEnd = ev.end || new Date(origStart.getTime()+3600000);
+  const dur = origEnd - origStart;
+  if (!ev.rrule) {
+    if (origEnd >= fromDate && origStart <= toDate) out.push({ ...ev, start: origStart, end: origEnd });
+    return out;
+  }
+  const r = {};
+  ev.rrule.split(';').forEach(p => { const [k,v] = p.split('='); r[k] = v; });
+  const freq = r.FREQ;
+  const interval = parseInt(r.INTERVAL||'1',10);
+  const count = r.COUNT ? parseInt(r.COUNT,10) : Infinity;
+  const until = r.UNTIL ? icsParseDate(r.UNTIL, '') : null;
+  const byday = r.BYDAY ? r.BYDAY.split(',') : null;
+  const DOW = { SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6 };
+  let produced = 0;
+  const addIf = (s) => {
+    if (produced >= count) return false;
+    if (until && s > until) return false;
+    const e = new Date(s.getTime()+dur);
+    if (e < fromDate) return true;
+    if (s > toDate) return false;
+    out.push({ ...ev, start: s, end: e }); produced++; return true;
+  };
+  // walk up to 366 iterations from origStart
+  if (freq === 'DAILY') {
+    for (let i=0;i<366;i++) { const s = new Date(origStart); s.setDate(s.getDate()+i*interval); if (!addIf(s)) break; }
+  } else if (freq === 'WEEKLY') {
+    const days = byday ? byday.map(d=>DOW[d]) : [origStart.getDay()];
+    for (let w=0;w<60;w++) {
+      const weekStart = new Date(origStart); weekStart.setDate(weekStart.getDate()+w*7*interval);
+      for (const dow of days) {
+        const s = new Date(weekStart);
+        s.setDate(s.getDate() + ((dow - s.getDay() + 7) % 7));
+        if (s < origStart) continue;
+        if (!addIf(s)) return out;
+      }
+    }
+  } else if (freq === 'MONTHLY') {
+    for (let i=0;i<24;i++) { const s = new Date(origStart); s.setMonth(s.getMonth()+i*interval); if (!addIf(s)) break; }
+  } else if (freq === 'YEARLY') {
+    for (let i=0;i<5;i++) { const s = new Date(origStart); s.setFullYear(s.getFullYear()+i*interval); if (!addIf(s)) break; }
+  } else {
+    if (origEnd >= fromDate && origStart <= toDate) out.push({ ...ev, start: origStart, end: origEnd });
+  }
+  return out;
+}
+
+// Default iCal feeds — superseded by Google OAuth integration; kept as legacy fallback.
+// To use iCal mode instead of OAuth, add your own .ics URLs here.
+const DEFAULT_FEEDS = [
+  // Example:
+  // { id: uid(), name: 'Teamup',     url: 'https://ics.teamup.com/feed/<TOKEN>/<CAL_ID>.ics', color: '#f472b6' },
+  // { id: uid(), name: 'GCal (iCal)',url: 'https://calendar.google.com/calendar/ical/<EMAIL>/private-<TOKEN>/basic.ics', color: '#22d3ee' },
+];
+// CORS proxy (fallback pro kalendáře, které neposílají CORS hlavičky)
+const CORS_PROXIES = [
+  u => u, // direct first
+  u => 'https://corsproxy.io/?' + encodeURIComponent(u),
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+];
+function fetchWithTimeout(url, ms=8000) {
+  return Promise.race([
+    fetch(url, { cache: 'no-store' }),
+    new Promise((_,rej) => setTimeout(()=>rej(new Error('timeout')), ms))
+  ]);
+}
+// Normalize Google Calendar subscribe URL → public iCal URL
+function normalizeCalendarUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes('calendar.google.com') && u.searchParams.get('cid')) {
+      const cid = u.searchParams.get('cid');
+      // cid is base64 of the calendar id (usually email)
+      try {
+        const decoded = atob(cid.replace(/-/g,'+').replace(/_/g,'/'));
+        return `https://calendar.google.com/calendar/ical/${encodeURIComponent(decoded)}/public/basic.ics`;
+      } catch {}
+    }
+    return url;
+  } catch { return url; }
+}
+async function fetchIcs(url) {
+  const normalized = normalizeCalendarUrl(url);
+  let lastErr = null;
+  for (const wrap of CORS_PROXIES) {
+    try {
+      const r = await fetchWithTimeout(wrap(normalized));
+      if (!r.ok) { lastErr = new Error('HTTP '+r.status); continue; }
+      const text = await r.text();
+      if (text.includes('BEGIN:VCALENDAR')) return text;
+      lastErr = new Error('není iCal feed');
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('fetch failed');
+}
+
+const calendarProvider = {
+  async listEvents(from, to) {
+    const feeds = store.get('dashboard-cal-feeds', DEFAULT_FEEDS);
+    const fromD = new Date(from), toD = new Date(to);
+    const all = []; const errors = [];
+    await Promise.all(feeds.map(async f => {
+      try {
+        const txt = await fetchIcs(f.url);
+        const evs = icsParse(txt);
+        evs.forEach(ev => {
+          expandRecurrences(ev, fromD, toD).forEach(inst => {
+            all.push({
+              id: (ev.uid||uid())+'@'+inst.start.getTime(),
+              title: inst.title || '(bez názvu)',
+              start: inst.start.toISOString(),
+              end: inst.end.toISOString(),
+              calendar: f.name,
+              color: f.color,
+              location: inst.location || ''
+            });
+          });
+        });
+      } catch (e) {
+        console.warn('Calendar feed failed:', f.name, e);
+        errors.push({ name: f.name, msg: e.message||String(e) });
+      }
+    }));
+    return { events: all, errors };
+  }
+};
+
+async function renderCalendar() {
+  const body = $('#cal-body');
+  body.innerHTML = '<div class="empty">Načítám kalendář…</div>';
+  try {
+    const from = today();
+    const to = addDays(from, 7);
+    const { events, errors } = await calendarProvider.listEvents(from.toISOString(), to.toISOString());
+    const grouped = { dnes: [], zitra: [], pozitri: [], later: [] };
+    const t0 = isoDate(today());
+    const t1 = isoDate(tomorrow());
+    const t2 = isoDate(addDays(today(),2));
+    events.forEach(ev => {
+      const d = isoDate(new Date(ev.start));
+      if (d === t0) grouped.dnes.push(ev);
+      else if (d === t1) grouped.zitra.push(ev);
+      else if (d === t2) grouped.pozitri.push(ev);
+      else grouped.later.push(ev);
+    });
+    const sections = [
+      ['DNES', grouped.dnes],
+      ['ZÍTRA', grouped.zitra],
+      ['POZÍTŘÍ', grouped.pozitri],
+    ];
+    const errHtml = errors && errors.length
+      ? `<div style="margin-bottom:10px;padding:8px 10px;background:rgba(251,113,133,0.08);border:1px solid rgba(251,113,133,0.3);border-radius:10px;font-size:12px;color:var(--err)">
+           ${errors.map(e=>`⚠ <b>${escapeHtml(e.name)}</b>: ${escapeHtml(e.msg)}`).join('<br>')}
+           <div style="color:var(--muted-2);margin-top:4px">Pro Google Calendar musí být v nastavení „Přístupová oprávnění → Zveřejnit“.</div>
+         </div>` : '';
+    body.innerHTML = errHtml + sections.map(([label, evs]) => {
+      if (!evs.length) return `<div class="cal-section"><div class="cal-head"><span>${label}</span><span class="tot">—</span></div><div class="empty">Žádné události</div></div>`;
+      const totalMin = evs.reduce((a,e)=>a+(new Date(e.end)-new Date(e.start))/60000,0);
+      return `
+        <div class="cal-section">
+          <div class="cal-head"><span>${label}</span><span class="tot">${Math.floor(totalMin/60)}h ${totalMin%60}m</span></div>
+          ${evs.sort((a,b)=>new Date(a.start)-new Date(b.start)).map(ev => {
+            const s = new Date(ev.start), e = new Date(ev.end);
+            const dur = (e-s)/60000;
+            const barColor = ev.color || '#8b95ff';
+            return `
+            <div class="cal-event">
+              <div class="bar" style="background:${barColor}"></div>
+              <div>
+                <div class="name">${escapeHtml(ev.title)}</div>
+                <div class="sub">${escapeHtml(ev.calendar||'')}${ev.location?' · '+escapeHtml(ev.location):''}</div>
+              </div>
+              <div>
+                <div class="time">${pad(s.getHours())}:${pad(s.getMinutes())} – ${pad(e.getHours())}:${pad(e.getMinutes())}</div>
+                <div class="dur">${Math.floor(dur/60)}h ${dur%60}m</div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }).join('');
+  } catch (e) {
+    body.innerHTML = `<div class="empty">Chyba při načítání kalendáře<br><small>${e.message||e}</small></div>`;
+  }
+}
+// NOTE: old iCal calendar card removed — Google OAuth card replaces it.
+// Legacy fns kept unused but detached from DOM listeners.
+function openFeedManager() {
+  const feeds = store.get('dashboard-cal-feeds', DEFAULT_FEEDS);
+  const list = feeds.map((f,i)=>`
+    <div style="display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:var(--card-2)">
+      <span style="width:10px;height:10px;border-radius:3px;background:${f.color||'#8b95ff'}"></span>
+      <div style="min-width:0"><div style="font-weight:600">${escapeHtml(f.name)}</div><div style="color:var(--muted-2);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(f.url)}</div></div>
+      <button data-del="${i}" style="color:var(--err)">×</button>
+    </div>`).join('') || '<div class="empty">Žádné feedy</div>';
+  const m = $('#modal');
+  m.innerHTML = `
+    <h3>Kalendářové zdroje (iCal/ICS)</h3>
+    <div style="max-height:240px;overflow-y:auto;margin-bottom:12px">${list}</div>
+    <div class="field"><label>Název</label><input id="f-name" type="text" placeholder="Např. Teamup" /></div>
+    <div class="field"><label>URL (.ics)</label><input id="f-url" type="text" placeholder="https://..." /></div>
+    <div class="field"><label>Barva</label><input id="f-color" type="color" value="#8b95ff" /></div>
+    <div class="actions">
+      <button class="secondary" id="m-cancel">Zavřít</button>
+      <button class="primary" id="m-add">Přidat feed</button>
+    </div>`;
+  $('#modal-bg').classList.add('open');
+  $('#m-cancel').onclick = () => $('#modal-bg').classList.remove('open');
+  $('#m-add').onclick = () => {
+    const name = $('#f-name').value.trim();
+    const url  = $('#f-url').value.trim();
+    const color = $('#f-color').value;
+    if (!name || !url) return;
+    const cur = store.get('dashboard-cal-feeds', DEFAULT_FEEDS);
+    cur.push({ id: uid(), name, url, color });
+    store.set('dashboard-cal-feeds', cur);
+    openFeedManager();
+    renderCalendar();
+  };
+  $$('button[data-del]', m).forEach(b => b.onclick = () => {
+    const i = parseInt(b.dataset.del,10);
+    const cur = store.get('dashboard-cal-feeds', DEFAULT_FEEDS);
+    cur.splice(i,1);
+    store.set('dashboard-cal-feeds', cur);
+    openFeedManager();
+    renderCalendar();
+  });
+}
+
+// ============================================================
+// Tasks (Planner + Today + Tomorrow share one store keyed by date)
+// ============================================================
+function tasksFor(dateISO) { return store.get(`dashboard-tasks-${dateISO}`, []); }
+function setTasks(dateISO, arr) { store.set(`dashboard-tasks-${dateISO}`, arr); }
+
+function renderTaskList(listEl, dateISO, opts={}) {
+  const tasks = tasksFor(dateISO).sort((a,b)=> (a.time||'99')>(b.time||'99')?1:-1);
+  if (!tasks.length) {
+    listEl.innerHTML = `<div class="empty">Žádné úkoly</div>`;
+    return { done:0, total:0 };
+  }
+  listEl.innerHTML = tasks.map(t => `
+    <div class="pl-row ${t.done?'done':''}" data-id="${t.id}">
+      <div class="cb"></div>
+      <div class="txt">${escapeHtml(t.txt)}</div>
+      <div class="t">${t.time||''}</div>
+      <button class="x" title="Smazat">×</button>
+    </div>`).join('');
+  $$('.pl-row', listEl).forEach(row => {
+    const id = row.dataset.id;
+    row.querySelector('.cb').addEventListener('click', () => {
+      const arr = tasksFor(dateISO);
+      const idx = arr.findIndex(x=>x.id===id);
+      if (idx>=0) { arr[idx].done = !arr[idx].done; setTasks(dateISO, arr); opts.onChange && opts.onChange(); }
+    });
+    row.querySelector('.x').addEventListener('click', () => {
+      const arr = tasksFor(dateISO).filter(x=>x.id!==id);
+      setTasks(dateISO, arr); opts.onChange && opts.onChange();
+    });
+    row.querySelector('.txt').addEventListener('dblclick', () => {
+      const arr = tasksFor(dateISO);
+      const t = arr.find(x=>x.id===id);
+      openModal({
+        title: 'Upravit úkol',
+        fields: [
+          { id:'txt', label:'Text', value: t.txt },
+          { id:'time', label:'Čas', value: t.time||'', type:'time' },
+        ],
+        onSave(vals) { t.txt = vals.txt.trim()||t.txt; t.time = vals.time; setTasks(dateISO, arr); opts.onChange && opts.onChange(); }
+      });
+    });
+  });
+  return { done: tasks.filter(t=>t.done).length, total: tasks.length };
+}
+
+function addTask(dateISO, txt, time) {
+  if (!txt.trim()) return;
+  const arr = tasksFor(dateISO);
+  arr.push({ id: uid(), txt: txt.trim(), time: time||'', done: false });
+  setTasks(dateISO, arr);
+}
+
+// Today
+function renderToday() {
+  const iso = isoDate(today());
+  const stats = renderTaskList($('#today-list'), iso, { onChange: renderToday });
+  $('#today-badge').textContent = `${stats.done}/${stats.total}`;
+}
+$('#today-form').addEventListener('submit', e => {
+  e.preventDefault();
+  addTask(isoDate(today()), $('#today-txt').value, $('#today-time').value);
+  $('#today-txt').value = ''; $('#today-time').value = '';
+  renderToday();
+});
+
+// Tomorrow
+function renderTomorrow() {
+  const iso = isoDate(tomorrow());
+  const stats = renderTaskList($('#tomorrow-list'), iso, { onChange: renderTomorrow });
+  $('#tomorrow-badge').textContent = `${stats.done}/${stats.total}`;
+}
+$('#tomorrow-form').addEventListener('submit', e => {
+  e.preventDefault();
+  addTask(isoDate(tomorrow()), $('#tomorrow-txt').value, $('#tomorrow-time').value);
+  $('#tomorrow-txt').value = ''; $('#tomorrow-time').value = '';
+  renderTomorrow();
+});
+
+// Planner (navigable day)
+let plDate = today();
+function renderPlanner() {
+  $('#pl-day').textContent = fmtDayOnly(plDate);
+  const iso = isoDate(plDate);
+  renderTaskList($('#pl-list'), iso, { onChange: renderAllTaskViews });
+}
+$('#pl-prev').addEventListener('click', () => { plDate = addDays(plDate,-1); renderPlanner(); });
+$('#pl-next').addEventListener('click', () => { plDate = addDays(plDate, 1); renderPlanner(); });
+$('#pl-today').addEventListener('click', () => { plDate = today(); renderPlanner(); });
+$('#pl-form').addEventListener('submit', e => {
+  e.preventDefault();
+  addTask(isoDate(plDate), $('#pl-txt').value, $('#pl-time').value);
+  $('#pl-txt').value = ''; $('#pl-time').value = '';
+  renderAllTaskViews();
+});
+$('#pl-clear').addEventListener('click', () => {
+  const iso = isoDate(plDate);
+  const arr = tasksFor(iso).filter(t => !t.done);
+  setTasks(iso, arr); renderAllTaskViews();
+});
+function renderAllTaskViews() { renderToday(); renderTomorrow(); renderPlanner(); }
+
+// ============================================================
+// Habits
+// ============================================================
+function renderHabits() {
+  const habits = store.get('dashboard-habits', [
+    { id:uid(), name:'Vstávání 7:30', checks:{} }
+  ]);
+  const list = $('#hb-list');
+  const todayISO = isoDate(today());
+  const weekDates = []; for (let i=6;i>=0;i--) weekDates.push(addDays(today(),-i));
+  list.innerHTML = habits.map(h => {
+    const dayChecked = !!h.checks[todayISO];
+    let streak = 0; for (let i=0;;i++) { const d = isoDate(addDays(today(),-i)); if (h.checks[d]) streak++; else break; }
+    return `
+      <div class="hb-item" data-id="${h.id}">
+        <div class="hb-ring ${dayChecked?'done':''}" title="Toggle dnes"></div>
+        <div class="hb-name">${escapeHtml(h.name)}</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          ${streak>0?`<div class="hb-streak">🔥 ${streak} dní</div>`:''}
+          <button class="hb-del" title="Smazat">×</button>
+        </div>
+        <div class="hb-week">
+          ${weekDates.map(d => {
+            const iso = isoDate(d);
+            const checked = !!h.checks[iso];
+            const isToday = iso === todayISO;
+            return `<div class="hb-d ${checked?'checked':''} ${isToday?'today':''}">${CS_DOW_SHORT[d.getDay()]}</div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('') || '<div class="empty">Žádné návyky</div>';
+
+  $$('.hb-item', list).forEach(row => {
+    const id = row.dataset.id;
+    row.querySelector('.hb-ring').addEventListener('click', () => {
+      const arr = store.get('dashboard-habits', []);
+      const h = arr.find(x=>x.id===id); if (!h) return;
+      h.checks[todayISO] = !h.checks[todayISO];
+      if (!h.checks[todayISO]) delete h.checks[todayISO];
+      store.set('dashboard-habits', arr); renderHabits();
+    });
+    row.querySelector('.hb-del').addEventListener('click', () => {
+      const arr = store.get('dashboard-habits', []).filter(x=>x.id!==id);
+      store.set('dashboard-habits', arr); renderHabits();
+    });
+  });
+}
+$('#hb-add-btn').addEventListener('click', () => {
+  const f = $('#hb-form'); f.style.display = f.style.display==='none'?'grid':'none'; $('#hb-txt').focus();
+});
+$('#hb-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#hb-txt').value.trim(); if (!name) return;
+  const arr = store.get('dashboard-habits', []);
+  arr.push({ id: uid(), name, checks: {} });
+  store.set('dashboard-habits', arr);
+  $('#hb-txt').value = ''; $('#hb-form').style.display = 'none'; renderHabits();
+});
+
+// ============================================================
+// Pomodoro
+// ============================================================
+const POM = { work: 25*60, short: 5*60, long: 15*60 };
+let pomMode = 'work', pomRemaining = POM.work, pomRunning = false, pomTimer = null;
+function pomRender() {
+  $('#pom-time').textContent = `${pad(Math.floor(pomRemaining/60))}:${pad(pomRemaining%60)}`;
+  $('#pom-toggle').textContent = pomRunning ? 'Pauza' : 'Start';
+  const done = store.get('dashboard-pom-'+isoDate(today()), 0);
+  $('#pom-stats').textContent = `Dokončeno dnes: ${done} 🍅`;
+  $$('.pom-mode button').forEach(b => b.classList.toggle('active', b.dataset.pom===pomMode));
+  document.title = pomRunning ? `${pad(Math.floor(pomRemaining/60))}:${pad(pomRemaining%60)} · Dashboard` : 'Dashboard';
+}
+function pomSet(mode) { pomMode = mode; pomRemaining = POM[mode]; pomRunning = false; clearInterval(pomTimer); pomRender(); }
+function pomTick() {
+  pomRemaining--;
+  if (pomRemaining <= 0) {
+    clearInterval(pomTimer); pomRunning = false;
+    if (pomMode === 'work') {
+      const k = 'dashboard-pom-'+isoDate(today());
+      store.set(k, store.get(k,0)+1);
+    }
+    try { new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAAB/f39/').play(); } catch {}
+    alert(pomMode==='work' ? '🍅 Work dokončen!' : '☕ Pauza dokončena!');
+    pomMode = pomMode==='work' ? 'short' : 'work'; pomRemaining = POM[pomMode];
+  }
+  pomRender();
+}
+$('#pom-toggle').addEventListener('click', () => {
+  pomRunning = !pomRunning;
+  clearInterval(pomTimer);
+  if (pomRunning) pomTimer = setInterval(pomTick, 1000);
+  pomRender();
+});
+$('#pom-skip').addEventListener('click', () => { clearInterval(pomTimer); pomRunning=false; pomRemaining=0; pomTick(); });
+$('#pom-reset').addEventListener('click', () => pomSet(pomMode));
+$$('.pom-mode button').forEach(b => b.addEventListener('click', () => pomSet(b.dataset.pom)));
+
+// ============================================================
+// 1:1 Tracker
+// ============================================================
+function daysSince(iso) { if (!iso) return Infinity; return Math.floor((today()-new Date(iso))/86400000); }
+function renderTeam() {
+  const list = $('#tm-list');
+  const members = store.get('dashboard-team', []);
+  list.innerHTML = members.map(m => {
+    const d = daysSince(m.last);
+    const overdue = d > m.every;
+    const soon = !overdue && d >= m.every - 2;
+    const label = m.last ? `${d}d · ${overdue?'opožděno':soon?'brzy':'ok'}` : 'neplánováno';
+    const initials = m.name.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+    return `
+      <div class="tm-row" data-id="${m.id}">
+        <div class="tm-avatar">${initials}</div>
+        <div style="min-width:0">
+          <div class="tm-name">${escapeHtml(m.name)}</div>
+          <div class="tm-note">${escapeHtml(m.note||'—')}</div>
+        </div>
+        <div class="tm-since ${overdue?'overdue':soon?'soon':''}">${label}<br><small style="color:var(--muted-2)">každých ${m.every}d</small></div>
+        <button class="tm-edit" title="Upravit">⚙</button>
+      </div>`;
+  }).join('') || '<div class="empty">Žádní členové týmu</div>';
+  $$('.tm-row', list).forEach(row => {
+    const id = row.dataset.id;
+    row.querySelector('.tm-edit').addEventListener('click', () => {
+      const arr = store.get('dashboard-team', []);
+      const m = arr.find(x=>x.id===id);
+      openModal({
+        title: 'Upravit člena',
+        fields: [
+          { id:'name', label:'Jméno', value: m.name },
+          { id:'note', label:'Poznámka / fokus', value: m.note||'', type:'textarea' },
+          { id:'last', label:'Datum posledního 1:1', value: m.last||'', type:'date' },
+          { id:'every', label:'Kadence (dny)', value: m.every||14, type:'number' },
+        ],
+        onDelete() {
+          const next = arr.filter(x=>x.id!==id);
+          store.set('dashboard-team', next); renderTeam();
+        },
+        onSave(vals) {
+          m.name = vals.name.trim()||m.name;
+          m.note = vals.note.trim();
+          m.last = vals.last;
+          m.every = parseInt(vals.every,10)||14;
+          store.set('dashboard-team', arr); renderTeam();
+        }
+      });
+    });
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.tm-edit')) return;
+      // click sets "last" to today (= just had 1:1)
+      const arr = store.get('dashboard-team', []);
+      const m = arr.find(x=>x.id===id);
+      m.last = isoDate(today()); store.set('dashboard-team', arr); renderTeam();
+    });
+  });
+}
+$('#tm-add-btn').addEventListener('click', () => {
+  openModal({
+    title: 'Přidat člena týmu',
+    fields: [
+      { id:'name', label:'Jméno', placeholder:'Jan Novák' },
+      { id:'note', label:'Poznámka / fokus', type:'textarea' },
+      { id:'every', label:'Kadence 1:1 (dny)', value: 14, type:'number' },
+    ],
+    onSave(vals) {
+      if (!vals.name.trim()) return;
+      const arr = store.get('dashboard-team', []);
+      arr.push({ id: uid(), name: vals.name.trim(), note: vals.note.trim(), last: '', every: parseInt(vals.every,10)||14 });
+      store.set('dashboard-team', arr); renderTeam();
+    }
+  });
+});
+
+// ============================================================
+// Stand-up & Blockers
+// ============================================================
+let sbTab = 'standup';
+function renderSB() {
+  $$('.sb-tab').forEach(b => b.classList.toggle('active', b.dataset.tab===sbTab));
+  const key = `dashboard-sb-${sbTab}`;
+  const items = store.get(key, []);
+  const list = $('#sb-list');
+  list.innerHTML = items.map(it => `
+    <div class="sb-row ${sbTab==='blocker'?'blocker':''} ${it.resolved?'resolved':''}" data-id="${it.id}">
+      <div class="dot"></div>
+      <div>
+        <div class="txt">${escapeHtml(it.txt)}</div>
+        <div class="meta">${new Date(it.ts).toLocaleString('cs-CZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+      </div>
+      <div class="act">
+        <button class="done" title="${it.resolved?'Vrátit':'Vyřešeno'}">${it.resolved?'↺':'✓'}</button>
+        <button class="del" title="Smazat">×</button>
+      </div>
+    </div>`).join('') || '<div class="empty">Nic zde není</div>';
+  $$('.sb-row', list).forEach(row => {
+    const id = row.dataset.id;
+    row.querySelector('.done').addEventListener('click', () => {
+      const arr = store.get(key, []);
+      const it = arr.find(x=>x.id===id); it.resolved = !it.resolved;
+      store.set(key, arr); renderSB();
+    });
+    row.querySelector('.del').addEventListener('click', () => {
+      const arr = store.get(key, []).filter(x=>x.id!==id);
+      store.set(key, arr); renderSB();
+    });
+  });
+  $('#sb-txt').placeholder = sbTab==='blocker' ? 'Blocker…' : 'Poznámka ze stand-upu…';
+}
+$$('.sb-tab').forEach(b => b.addEventListener('click', () => { sbTab = b.dataset.tab; renderSB(); }));
+$('#sb-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const txt = $('#sb-txt').value.trim(); if (!txt) return;
+  const key = `dashboard-sb-${sbTab}`;
+  const arr = store.get(key, []);
+  arr.unshift({ id: uid(), txt, ts: Date.now(), resolved: false });
+  store.set(key, arr); $('#sb-txt').value=''; renderSB();
+});
+$('#sb-clear').addEventListener('click', () => {
+  const key = `dashboard-sb-${sbTab}`;
+  const arr = store.get(key, []).filter(it => !it.resolved);
+  store.set(key, arr); renderSB();
+});
+
+// ============================================================
+// Quick Links — projects
+// ============================================================
+const QL_DEFAULTS = [];
+function renderQL() {
+  const projs = store.get('dashboard-projects', QL_DEFAULTS);
+  const box = $('#ql-projects');
+  box.innerHTML = projs.map(p => `
+    <div class="ql-proj" data-id="${p.id}">
+      <div class="ql-proj-head">
+        <div class="ql-proj-name"><span class="ql-proj-swatch" style="background:${p.color}"></span>${escapeHtml(p.name)}</div>
+        <div class="ql-proj-tools">
+          <button class="add-link" title="Přidat odkaz">＋</button>
+          <button class="edit" title="Upravit">⚙</button>
+          <button class="del" title="Smazat">×</button>
+        </div>
+      </div>
+      <div class="ql-links">
+        ${p.links.map((l,i)=>`
+          <a class="ql-link" href="${l.url}" target="_blank" data-i="${i}" title="${l.url}">
+            ${escapeHtml(l.name)} <span class="del-link" data-i="${i}">×</span>
+          </a>`).join('')}
+        ${p.links.length===0?'<span style="color:var(--muted-2);font-size:12px">Žádné odkazy</span>':''}
+      </div>
+    </div>
+  `).join('') + `<div class="ql-add-proj" id="ql-add-proj">＋ Přidat projekt</div>`;
+
+  $$('.ql-proj', box).forEach(el => {
+    const id = el.dataset.id;
+    el.querySelector('.add-link').addEventListener('click', () => {
+      openModal({
+        title: 'Přidat odkaz',
+        fields: [
+          { id:'name', label:'Název' },
+          { id:'url',  label:'URL', placeholder:'https://...' },
+        ],
+        onSave(vals) {
+          if (!vals.url) return;
+          let url = vals.url.trim();
+          if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+          const arr = store.get('dashboard-projects', QL_DEFAULTS);
+          const p = arr.find(x=>x.id===id);
+          p.links.push({ name: vals.name.trim() || url, url });
+          store.set('dashboard-projects', arr); renderQL();
+        }
+      });
+    });
+    el.querySelector('.edit').addEventListener('click', () => {
+      const arr = store.get('dashboard-projects', QL_DEFAULTS);
+      const p = arr.find(x=>x.id===id);
+      openModal({
+        title: 'Upravit projekt',
+        fields: [
+          { id:'name', label:'Název', value:p.name },
+          { id:'color',label:'Barva', value:p.color, type:'color' },
+        ],
+        onSave(vals) { p.name = vals.name.trim()||p.name; p.color = vals.color; store.set('dashboard-projects', arr); renderQL(); }
+      });
+    });
+    el.querySelector('.del').addEventListener('click', () => {
+      if (!confirm('Smazat projekt?')) return;
+      const arr = store.get('dashboard-projects', QL_DEFAULTS).filter(x=>x.id!==id);
+      store.set('dashboard-projects', arr); renderQL();
+    });
+    $$('.del-link', el).forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        const i = parseInt(btn.dataset.i,10);
+        const arr = store.get('dashboard-projects', QL_DEFAULTS);
+        const p = arr.find(x=>x.id===id);
+        p.links.splice(i,1);
+        store.set('dashboard-projects', arr); renderQL();
+      });
+    });
+  });
+  $('#ql-add-proj').addEventListener('click', () => {
+    openModal({
+      title: 'Nový projekt',
+      fields: [
+        { id:'name', label:'Název', placeholder:'Např. Billing Service' },
+        { id:'color',label:'Barva', value:'#8b95ff', type:'color' },
+      ],
+      onSave(vals) {
+        if (!vals.name.trim()) return;
+        const arr = store.get('dashboard-projects', QL_DEFAULTS);
+        arr.push({ id:uid(), name:vals.name.trim(), color:vals.color, links:[] });
+        store.set('dashboard-projects', arr); renderQL();
+      }
+    });
+  });
+}
+
+// ============================================================
+// Modal
+// ============================================================
+function openModal({ title, fields=[], body='', onSave, onDelete }) {
+  const m = $('#modal');
+  m.innerHTML = `
+    <h3>${escapeHtml(title)}</h3>
+    ${body}
+    ${fields.map(f => `
+      <div class="field">
+        <label>${escapeHtml(f.label)}</label>
+        ${f.type==='textarea'
+          ? `<textarea data-id="${f.id}">${escapeHtml(f.value||'')}</textarea>`
+          : `<input type="${f.type||'text'}" data-id="${f.id}" value="${escapeHtml(String(f.value==null?'':f.value))}" placeholder="${escapeHtml(f.placeholder||'')}" />`}
+      </div>`).join('')}
+    <div class="actions">
+      ${onDelete ? '<button class="danger" id="m-del">Smazat</button>' : ''}
+      <button class="secondary" id="m-cancel">Zrušit</button>
+      <button class="primary" id="m-save">Uložit</button>
+    </div>`;
+  $('#modal-bg').classList.add('open');
+  const close = () => $('#modal-bg').classList.remove('open');
+  $('#m-cancel').onclick = close;
+  if (onDelete) $('#m-del').onclick = () => { onDelete(); close(); };
+  $('#m-save').onclick = () => {
+    const vals = {};
+    fields.forEach(f => { vals[f.id] = m.querySelector(`[data-id="${f.id}"]`).value; });
+    onSave && onSave(vals); close();
+  };
+  const first = m.querySelector('input,textarea'); first && first.focus();
+}
+$('#modal-bg').addEventListener('click', e => { if (e.target === $('#modal-bg')) $('#modal-bg').classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal-bg').classList.remove('open'); });
+
+// ============================================================
+// helpers
+// ============================================================
+function escapeHtml(s) { return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+
+// ============================================================
+// Google Calendar — OAuth (Google Identity Services)
+// ============================================================
+// ============================================================
+// Google auth via local backend (refresh-token flow, perma-login)
+// ============================================================
+let gcAccessToken = null;
+let gcStatus = { signedIn: false, hasConfig: false, clientId: null };
+let gcWeekOffset = 0; // 0 = this week, -1 prev, +1 next
+
+function gcHasClientId()      { return gcStatus.hasConfig; }
+function gcIsSignedIn()       { return gcStatus.signedIn; }
+function gcWasEverSignedIn()  { return gcStatus.signedIn; } // backend tracks for us
+
+async function gcFetchStatus() {
+  try {
+    const r = await fetch('/api/gc-status', { cache: 'no-store' });
+    const txt = await r.text();
+    if (!txt) throw new Error('empty response');
+    gcStatus = JSON.parse(txt);
+  } catch {
+    // Backend not running OR not the new dashboard-server.js
+    gcStatus = { signedIn: false, hasConfig: false, clientId: null, _backendDown: true };
+  }
+}
+
+async function gcRefreshToken() {
+  try {
+    const r = await fetch('/api/gc-token', { cache: 'no-store' });
+    const txt = await r.text();
+    if (!txt) return null;
+    const j = JSON.parse(txt);
+    gcAccessToken = j.access_token || null;
+    gcStatus.signedIn = !!gcAccessToken;
+    return gcAccessToken;
+  } catch { gcAccessToken = null; return null; }
+}
+
+async function gcInit() {
+  await gcFetchStatus();
+  if (gcStatus.signedIn) await gcRefreshToken();
+  renderGc();
+  if (typeof renderGt === 'function') renderGt();
+  // Auto-refresh every 30 min in background (token TTL is ~1h, backend handles expiry)
+  setInterval(gcRefreshToken, 30 * 60 * 1000);
+}
+
+function gcSignIn() {
+  // Triggers Google OAuth on backend → callback → redirect back. Once.
+  window.location.href = '/oauth/start';
+}
+
+async function gcSignOut() {
+  await fetch('/api/gc-logout', { method: 'POST' });
+  gcAccessToken = null;
+  gcStatus.signedIn = false;
+  renderGc();
+  if (typeof renderGt === 'function') renderGt();
+}
+
+async function gcSaveConfig(client_id, client_secret) {
+  let r;
+  try {
+    r = await fetch('/api/gc-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id, client_secret })
+    });
+  } catch (e) {
+    throw new Error('Backend nedostupný — spusť dashboard-start.bat');
+  }
+  const text = await r.text();
+  if (!text) throw new Error('Backend nevrátil odpověď. Běží dashboard-server.js? (ne http-server)');
+  let j;
+  try { j = JSON.parse(text); }
+  catch { throw new Error('Backend vrátil neplatnou odpověď. Pravděpodobně běží starý http-server místo dashboard-server.js. Zabij node.exe v Task Manageru a spusť dashboard-start.bat.'); }
+  if (!r.ok) throw new Error(j.error || 'Save failed (HTTP ' + r.status + ')');
+  await gcFetchStatus();
+}
+
+async function gcApi(path) {
+  if (!gcAccessToken) await gcRefreshToken();
+  const tryOnce = async () => fetch('https://www.googleapis.com/calendar/v3' + path, {
+    headers: { Authorization: 'Bearer ' + gcAccessToken }
+  });
+  let r = await tryOnce();
+  if (r.status === 401) {
+    // Token might have just expired; force refresh once and retry
+    await gcRefreshToken();
+    r = await tryOnce();
+  }
+  if (r.status === 401) throw new Error('Token vypršel');
+  if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + await r.text());
+  return r.json();
+}
+async function gcFetchEvents(from, to) {
+  const list = await gcApi('/users/me/calendarList?minAccessRole=reader&maxResults=50');
+  const cals = (list.items || []).filter(c => c.selected !== false);
+  const params = `?timeMin=${encodeURIComponent(from.toISOString())}&timeMax=${encodeURIComponent(to.toISOString())}&singleEvents=true&orderBy=startTime&maxResults=100`;
+  const all = [];
+  await Promise.all(cals.map(async cal => {
+    try {
+      const res = await gcApi(`/calendars/${encodeURIComponent(cal.id)}/events${params}`);
+      (res.items || []).forEach(ev => {
+        if (!ev.start) return;
+        const isAllDay = !ev.start.dateTime;
+        all.push({
+          id: ev.id,
+          title: ev.summary || '(bez názvu)',
+          start: new Date(ev.start.dateTime || ev.start.date),
+          end:   new Date(ev.end.dateTime   || ev.end.date),
+          allDay: isAllDay,
+          color: cal.backgroundColor || '#8b5cf6',
+          calName: cal.summary,
+          location: ev.location || '',
+          htmlLink: ev.htmlLink || ''
+        });
+      });
+    } catch (e) { console.warn('cal fetch failed', cal.summary, e); }
+  }));
+  return { events: all, calendars: cals };
+}
+
+function gcRenderSetup() {
+  const body = $('#gc-body');
+  const hasCfg = gcHasClientId();
+  if (gcStatus._backendDown) {
+    body.innerHTML = `
+      <div class="gc-setup">
+        <div class="gc-icon">⚠</div>
+        <h4>Backend neběží</h4>
+        <p>Dashboard běží přes starý <code>http-server</code>, který neumí OAuth. Zabij <b>node.exe</b> v Task Manageru a spusť <b>dashboard-start.bat</b> (nebo <b>dashboard-server-hidden.vbs</b>).</p>
+      </div>`;
+    return;
+  }
+  body.innerHTML = `
+    <div class="gc-setup">
+      <div class="gc-icon">🔐</div>
+      <h4>${hasCfg ? 'Přihlas se přes Google' : 'Nastav Google OAuth'}</h4>
+      <p>${hasCfg
+        ? 'Po přihlášení dashboard získá <b>refresh token</b> a bude udržovat session na pozadí — žádné popupy.'
+        : 'Pro <b>perma-login</b> potřebuje dashboard OAuth <b>Client ID + Client Secret</b> z <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:var(--accent)">Google Cloud Console</a>.'}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        ${hasCfg ? '<button class="gc-btn" id="gc-do-signin">Přihlásit přes Google</button>' : ''}
+        <button class="gc-btn secondary" id="gc-do-setup">${hasCfg ? 'Změnit credentials' : 'Zadat credentials'}</button>
+      </div>
+    </div>`;
+  $('#gc-do-setup').onclick = () => {
+    openModal({
+      title: 'Google OAuth credentials',
+      body: `<p style="color:var(--muted);font-size:12px;line-height:1.5">
+        V <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:var(--accent)">Google Cloud Console → Credentials</a>:<br>
+        1. Otevři tvůj OAuth Client ID (Web application)<br>
+        2. <b>Authorized redirect URIs</b> → musí obsahovat: <code>${location.origin}/oauth/callback</code><br>
+        3. Zkopíruj <b>Client ID</b> i <b>Client secret</b> → vlož níže
+      </p>`,
+      fields: [
+        { id: 'cid', label: 'Client ID', value: gcStatus.clientId || '' },
+        { id: 'sec', label: 'Client Secret', placeholder: 'GOCSPX-...' }
+      ],
+      async onSave(vals) {
+        try {
+          await gcSaveConfig(vals.cid.trim(), vals.sec.trim());
+          renderGc();
+        } catch (e) { alert('Chyba: ' + e.message); }
+      }
+    });
+  };
+  const sb = $('#gc-do-signin'); if (sb) sb.onclick = gcSignIn;
+}
+
+function gcRenderWeek(events) {
+  const body = $('#gc-body');
+  const now = new Date();
+  const { monday: start } = gcWeekBounds(gcWeekOffset);
+  const days = []; for (let i=0;i<7;i++) { const d = new Date(start); d.setDate(d.getDate()+i); days.push(d); }
+  const dayISO = days.map(d => isoDate(d));
+  const HOUR_PX = 32;
+
+  // Header row
+  let html = '<div class="gc-legend" id="gc-legend"></div><div class="gc-scroll"><div class="gc-grid">';
+  html += '<div class="gc-day-header" style="background:var(--card)"></div>';
+  days.forEach(d => {
+    const isToday = isoDate(d) === isoDate(today());
+    html += `<div class="gc-day-header ${isToday?'today':''}"><div class="dow">${CS_DOW_SHORT[d.getDay()]}</div><div class="num">${d.getDate()}.${d.getMonth()+1}</div></div>`;
+  });
+  // Hour rows
+  for (let h=0;h<24;h++) {
+    html += `<div class="gc-hour-label">${pad(h)}:00</div>`;
+    days.forEach((d, di) => {
+      if (h===0) {
+        html += `<div class="gc-day-col ${isoDate(d)===isoDate(today())?'today':''}" data-day="${di}" style="grid-row: span 24"></div>`;
+      }
+    });
+    if (h===0) {} // day cols added once
+  }
+  html += '</div></div>';
+  body.innerHTML = html;
+
+  // position events
+  const cols = $$('.gc-day-col', body);
+  const calColors = new Map();
+  events.forEach(ev => {
+    const startDay = new Date(ev.start); startDay.setHours(0,0,0,0);
+    const idx = dayISO.indexOf(isoDate(startDay));
+    if (idx < 0) return;
+    calColors.set(ev.calName, ev.color);
+    if (ev.allDay) {
+      const el = document.createElement('div');
+      el.className = 'gc-event';
+      el.style.cssText = `--gc-color:${ev.color}; background:${ev.color}; top: 0; height: 18px; font-size: 10px`;
+      el.title = ev.title + ' · ' + ev.calName;
+      el.innerHTML = `<div style="font-weight:700">${escapeHtml(ev.title)}</div>`;
+      if (ev.htmlLink) el.onclick = () => window.open(ev.htmlLink, '_blank');
+      cols[idx].appendChild(el);
+      return;
+    }
+    const startMin = ev.start.getHours()*60 + ev.start.getMinutes();
+    const endMin   = ev.end.getHours()*60 + ev.end.getMinutes();
+    const top = (startMin/60) * HOUR_PX;
+    const height = Math.max(18, ((endMin - startMin)/60) * HOUR_PX - 2);
+    const el = document.createElement('div');
+    el.className = 'gc-event';
+    el.style.cssText = `--gc-color:${ev.color}; background:${ev.color}; top:${top}px; height:${height}px`;
+    el.title = `${ev.title}\n${ev.calName}\n${pad(ev.start.getHours())}:${pad(ev.start.getMinutes())}–${pad(ev.end.getHours())}:${pad(ev.end.getMinutes())}${ev.location?'\n'+ev.location:''}`;
+    el.innerHTML = `<div style="font-weight:700">${escapeHtml(ev.title)}</div><div class="gc-time">${pad(ev.start.getHours())}:${pad(ev.start.getMinutes())}</div>`;
+    if (ev.htmlLink) el.onclick = () => window.open(ev.htmlLink, '_blank');
+    cols[idx].appendChild(el);
+  });
+
+  // now line (only shown on current week)
+  const todayIdx = dayISO.indexOf(isoDate(today()));
+  if (todayIdx >= 0 && gcWeekOffset === 0) {
+    const nowMin = now.getHours()*60 + now.getMinutes();
+    const topPx = 34 /*header*/ + (nowMin/60) * HOUR_PX;
+    const line = document.createElement('div');
+    line.className = 'gc-now-line';
+    line.style.top = topPx + 'px';
+    $('.gc-grid').appendChild(line);
+  }
+
+  // legend
+  const legend = $('#gc-legend');
+  legend.innerHTML = [...calColors.entries()].map(([n,c]) => `<span class="chip"><span class="sw" style="background:${c}"></span>${escapeHtml(n)}</span>`).join('');
+
+  // scroll: current hour -2 for this week, 8:00 for other weeks (typical workday start)
+  requestAnimationFrame(() => {
+    const scroll = $('.gc-scroll', body);
+    if (scroll) {
+      const scrollTo = gcWeekOffset === 0 ? (now.getHours() - 2) : 7;
+      scroll.scrollTop = Math.max(0, scrollTo * HOUR_PX);
+    }
+  });
+}
+
+function gcWeekBounds(offset) {
+  const now = new Date();
+  const monday = new Date(now); monday.setHours(0,0,0,0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + offset * 7);
+  const sunday = new Date(monday); sunday.setDate(sunday.getDate()+7);
+  return { monday, sunday };
+}
+
+function gcUpdateHeaderControls() {
+  const signed = gcIsSignedIn();
+  $('#gc-prev').style.display    = signed ? '' : 'none';
+  $('#gc-next').style.display    = signed ? '' : 'none';
+  $('#gc-today').style.display   = signed && gcWeekOffset !== 0 ? '' : 'none';
+  $('#gc-refresh').style.display = signed ? '' : 'none';
+  $('#gc-signout').style.display = signed ? '' : 'none';
+
+  const range = $('#gc-week-range');
+  if (signed && range) {
+    const { monday, sunday } = gcWeekBounds(gcWeekOffset);
+    const end = new Date(sunday); end.setDate(end.getDate()-1);
+    const label =
+      gcWeekOffset === 0 ? 'TENTO TÝDEN' :
+      gcWeekOffset === 1 ? 'PŘÍŠTÍ TÝDEN' :
+      gcWeekOffset === -1 ? 'MINULÝ TÝDEN' :
+      `${monday.getDate()}.${monday.getMonth()+1}. – ${end.getDate()}.${end.getMonth()+1}.`;
+    range.textContent = ' · ' + label;
+  } else if (range) range.textContent = '';
+}
+
+async function renderGc() {
+  const body = $('#gc-body');
+  gcUpdateHeaderControls();
+
+  if (!gcHasClientId()) { gcRenderSetup(); return; }
+  if (!gcIsSignedIn()) {
+    if (gcWasEverSignedIn()) {
+      body.innerHTML = '<div class="empty" style="padding:40px">🔄 Obnovuji přihlášení…<div style="margin-top:8px;font-size:12px;color:var(--muted-2)">(tiché, bez popupu — pokud jsi přihlášen v Google v tomto prohlížeči)</div></div>';
+      return;
+    }
+    gcRenderSetup(); return;
+  }
+
+  body.innerHTML = '<div class="empty" style="padding:40px">Načítám události…</div>';
+  try {
+    const { monday, sunday } = gcWeekBounds(gcWeekOffset);
+    const { events } = await gcFetchEvents(monday, sunday);
+    gcRenderWeek(events);
+  } catch (e) {
+    // 401 → token was revoked or expired → try silent refresh first
+    if (e.message && e.message.includes('vypršel')) {
+      gcSilentRefresh();
+      body.innerHTML = '<div class="empty" style="padding:40px">🔄 Token vypršel, obnovuji…</div>';
+      return;
+    }
+    body.innerHTML = `<div class="empty" style="padding:40px;color:var(--err)">Chyba: ${escapeHtml(e.message)}<br><button class="gc-btn secondary" onclick="gcSignIn()" style="margin-top:10px">Přihlásit znovu</button></div>`;
+  }
+}
+
+$('#gc-setup').addEventListener('click', () => {
+  openModal({
+    title: 'Google OAuth credentials',
+    body: `<p style="color:var(--muted);font-size:12px;line-height:1.5">Client ID + Secret z <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:var(--accent)">Google Cloud Console</a>.<br>Redirect URI v Cloud: <code>${location.origin}/oauth/callback</code></p>`,
+    fields: [
+      { id: 'cid', label: 'Client ID', value: gcStatus.clientId || '' },
+      { id: 'sec', label: 'Client Secret', placeholder: 'GOCSPX-...' }
+    ],
+    async onSave(vals) {
+      try {
+        await gcSaveConfig(vals.cid.trim(), vals.sec.trim());
+        renderGc();
+      } catch (e) { alert('Chyba: ' + e.message); }
+    }
+  });
+});
+$('#gc-refresh').addEventListener('click', renderGc);
+$('#gc-signout').addEventListener('click', gcSignOut);
+$('#gc-prev').addEventListener('click', () => { gcWeekOffset--; renderGc(); });
+$('#gc-next').addEventListener('click', () => { gcWeekOffset++; renderGc(); });
+$('#gc-today').addEventListener('click', () => { gcWeekOffset = 0; renderGc(); });
+
+// Keyboard nav: ← → when calendar card is focused/visible
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea, select')) return;
+  if (!gcIsSignedIn()) return;
+  if (e.key === 'ArrowLeft'  && e.altKey) { gcWeekOffset--; renderGc(); e.preventDefault(); }
+  if (e.key === 'ArrowRight' && e.altKey) { gcWeekOffset++; renderGc(); e.preventDefault(); }
+});
+
+// ============================================================
+// Google Tasks — uses the same OAuth token as Calendar
+// ============================================================
+let gtLists = [];
+let gtSelectedList = store.get('gt-selected-list', null);
+
+async function gtApi(method, path, body) {
+  if (!gcAccessToken) await gcRefreshToken();
+  if (!gcAccessToken) throw new Error('Nejsi přihlášen');
+  const doFetch = () => {
+    const opts = {
+      method,
+      headers: { 'Authorization': 'Bearer ' + gcAccessToken, 'Content-Type': 'application/json' }
+    };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    return fetch('https://tasks.googleapis.com/tasks/v1' + path, opts);
+  };
+  let r = await doFetch();
+  if (r.status === 401) { await gcRefreshToken(); r = await doFetch(); }
+  if (r.status === 401) throw new Error('Token vypršel');
+  if (r.status === 403) throw new Error('Chybí scope tasks — odhlas se a přihlas znovu');
+  if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + await r.text());
+  if (r.status === 204) return null;
+  return r.json();
+}
+
+async function gtFetchLists() {
+  const res = await gtApi('GET', '/users/@me/lists?maxResults=100');
+  gtLists = res.items || [];
+  if (!gtSelectedList || !gtLists.find(l => l.id === gtSelectedList)) {
+    gtSelectedList = gtLists[0]?.id || null;
+    store.set('gt-selected-list', gtSelectedList);
+  }
+  return gtLists;
+}
+
+async function gtFetchTasks(listId) {
+  const res = await gtApi('GET', `/lists/${encodeURIComponent(listId)}/tasks?showCompleted=true&showHidden=false&maxResults=100`);
+  const items = res.items || [];
+  // Sort: incomplete first (by position), then completed (by completed date desc)
+  items.sort((a, b) => {
+    if ((a.status === 'completed') !== (b.status === 'completed')) {
+      return a.status === 'completed' ? 1 : -1;
+    }
+    if (a.status === 'completed') return (b.completed || '').localeCompare(a.completed || '');
+    return (a.position || '').localeCompare(b.position || '');
+  });
+  return items;
+}
+
+async function gtCreateTask(listId, title, due) {
+  const body = { title };
+  if (due) body.due = new Date(due + 'T00:00:00Z').toISOString();
+  return gtApi('POST', `/lists/${encodeURIComponent(listId)}/tasks`, body);
+}
+
+async function gtToggleTask(listId, task) {
+  const next = task.status === 'completed' ? 'needsAction' : 'completed';
+  const body = { status: next };
+  if (next === 'needsAction') body.completed = null;
+  return gtApi('PATCH', `/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(task.id)}`, body);
+}
+
+async function gtDeleteTask(listId, taskId) {
+  return gtApi('DELETE', `/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(taskId)}`);
+}
+
+async function gtCreateList(title) {
+  return gtApi('POST', '/users/@me/lists', { title });
+}
+
+function fmtDue(dueISO) {
+  if (!dueISO) return null;
+  const d = new Date(dueISO);
+  d.setHours(0,0,0,0);
+  const t = today();
+  const diff = Math.round((d - t) / 86400000);
+  if (diff === 0) return { text: 'dnes', overdue: false };
+  if (diff === 1) return { text: 'zítra', overdue: false };
+  if (diff === -1) return { text: 'včera', overdue: true };
+  if (diff < 0) return { text: `-${-diff}d`, overdue: true };
+  if (diff < 7) return { text: `${diff}d`, overdue: false };
+  return { text: `${d.getDate()}.${d.getMonth()+1}.`, overdue: false };
+}
+
+async function renderGt() {
+  const body = $('#gt-body');
+  $('#gt-refresh').style.display = gcIsSignedIn() ? '' : 'none';
+  $('#gt-addlist').style.display = gcIsSignedIn() ? '' : 'none';
+  if (!gcIsSignedIn()) {
+    body.innerHTML = `<div class="gc-setup">
+      <div class="gc-icon">📌</div>
+      <h4>Tasks potřebují Google přihlášení</h4>
+      <p>Přihlas se v kartě <b>GOOGLE KALENDÁŘ</b> — tohle použije stejný token (scope pro tasks).</p>
+    </div>`;
+    return;
+  }
+  body.innerHTML = '<div class="empty" style="padding:30px">Načítám…</div>';
+  try {
+    await gtFetchLists();
+    if (!gtLists.length) {
+      body.innerHTML = `<div class="empty" style="padding:30px">Žádný seznam úkolů.<br><button class="gc-btn secondary" onclick="gtPromptCreateList()" style="margin-top:10px">+ Nový seznam</button></div>`;
+      return;
+    }
+    const tasks = await gtFetchTasks(gtSelectedList);
+    const listBtns = gtLists.map(l => `<button class="gt-list-btn ${l.id===gtSelectedList?'active':''}" data-list="${escapeHtml(l.id)}">${escapeHtml(l.title)}</button>`).join('');
+    const itemsHtml = tasks.length
+      ? tasks.map(t => {
+          const due = fmtDue(t.due);
+          return `
+            <div class="gt-item ${t.status==='completed'?'done':''}" data-id="${escapeHtml(t.id)}">
+              <div class="gt-cb"></div>
+              <div>
+                <div class="gt-txt">${escapeHtml(t.title||'(bez názvu)')}</div>
+                ${t.notes ? `<div class="gt-notes-preview">${escapeHtml(t.notes.slice(0,80))}</div>` : ''}
+              </div>
+              ${due ? `<div class="gt-due ${due.overdue?'overdue':''}">${due.text}</div>` : '<div></div>'}
+              <button class="gt-del" title="Smazat">×</button>
+            </div>`;
+        }).join('')
+      : '<div class="empty" style="padding:20px">Žádné úkoly</div>';
+
+    body.innerHTML = `
+      <div class="gt-lists" id="gt-lists">${listBtns}</div>
+      <div class="gt-items" id="gt-items">${itemsHtml}</div>
+      <form class="gt-add" id="gt-form">
+        <input type="text" id="gt-txt" placeholder="Nový úkol…" maxlength="200" />
+        <input type="date" id="gt-due" title="Deadline" />
+        <button type="submit" title="Přidat">＋</button>
+      </form>`;
+
+    // Wire up
+    $$('.gt-list-btn').forEach(b => b.onclick = () => {
+      gtSelectedList = b.dataset.list;
+      store.set('gt-selected-list', gtSelectedList);
+      renderGt();
+    });
+    $$('.gt-item').forEach(row => {
+      const id = row.dataset.id;
+      const task = tasks.find(t => t.id === id);
+      row.querySelector('.gt-cb').onclick = async () => {
+        row.classList.toggle('done');
+        try { await gtToggleTask(gtSelectedList, task); renderGt(); }
+        catch (e) { alert('Chyba: '+e.message); renderGt(); }
+      };
+      row.querySelector('.gt-del').onclick = async () => {
+        if (!confirm('Smazat úkol?')) return;
+        try { await gtDeleteTask(gtSelectedList, id); renderGt(); }
+        catch (e) { alert('Chyba: '+e.message); }
+      };
+    });
+    $('#gt-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const txt = $('#gt-txt').value.trim();
+      if (!txt) return;
+      const due = $('#gt-due').value;
+      try {
+        await gtCreateTask(gtSelectedList, txt, due);
+        renderGt();
+      } catch (err) { alert('Chyba: '+err.message); }
+    };
+  } catch (e) {
+    if (e.message.includes('scope')) {
+      body.innerHTML = `<div class="empty" style="padding:30px;color:var(--err)">
+        ⚠ ${escapeHtml(e.message)}<br>
+        <button class="gc-btn secondary" onclick="gcSignOut();setTimeout(gcSignIn,500)" style="margin-top:10px">Přihlásit znovu (nový scope)</button>
+      </div>`;
+    } else if (e.message.includes('vypršel')) {
+      gcSilentRefresh();
+      body.innerHTML = '<div class="empty" style="padding:30px">Obnovuji token…</div>';
+    } else {
+      body.innerHTML = `<div class="empty" style="padding:30px;color:var(--err)">Chyba: ${escapeHtml(e.message)}</div>`;
+    }
+  }
+}
+
+function gtPromptCreateList() {
+  openModal({
+    title: 'Nový seznam úkolů',
+    fields: [{ id: 'name', label: 'Název seznamu', placeholder: 'Např. Pracovní' }],
+    async onSave(vals) {
+      if (!vals.name.trim()) return;
+      try {
+        const created = await gtCreateList(vals.name.trim());
+        gtSelectedList = created.id;
+        store.set('gt-selected-list', gtSelectedList);
+        renderGt();
+      } catch (e) { alert('Chyba: '+e.message); }
+    }
+  });
+}
+
+$('#gt-refresh').addEventListener('click', renderGt);
+$('#gt-addlist').addEventListener('click', gtPromptCreateList);
+
+
+// ============================================================
+// Drag & drop pro karty (ukládá pořadí)
+// ============================================================
+function initDragAndDrop() {
+  const grid = $('#dash-grid');
+  // Apply saved order
+  const saved = store.get('dashboard-order', null);
+  if (saved && Array.isArray(saved)) {
+    const byId = {};
+    $$('.card', grid).forEach(c => byId[c.dataset.id] = c);
+    saved.forEach(id => { if (byId[id]) grid.appendChild(byId[id]); });
+    Object.keys(byId).forEach(id => { if (!saved.includes(id)) grid.appendChild(byId[id]); });
+  }
+
+  let dragging = null;
+  let lastMouseDown = null; // element where mouse went down, tells us whether drag is legit
+
+  $$('.card', grid).forEach(card => {
+    // Always draggable; we decide in dragstart whether to allow
+    card.draggable = true;
+
+    card.addEventListener('mousedown', (e) => { lastMouseDown = e.target; });
+
+    card.addEventListener('dragstart', (e) => {
+      // Drag is allowed ONLY if mouse went down on card-head area (excluding tools/badge)
+      const t = lastMouseDown;
+      const fromHead    = t && t.closest && t.closest('.card-head');
+      const fromTools   = t && t.closest && t.closest('.tools');
+      const fromBadge   = t && t.closest && t.closest('.badge');
+      const interactive = t && t.matches && t.matches('input, textarea, select, a');
+      if (!fromHead || fromTools || fromBadge || interactive) {
+        e.preventDefault();
+        return;
+      }
+      dragging = card;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', card.dataset.id); } catch {}
+    });
+
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      $$('.card', grid).forEach(c => c.classList.remove('drag-over'));
+      if (dragging) {
+        const order = $$('.card', grid).map(c => c.dataset.id);
+        store.set('dashboard-order', order);
+      }
+      dragging = null;
+      lastMouseDown = null;
+    });
+
+    card.addEventListener('dragover', (e) => {
+      if (!dragging || dragging === card) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      $$('.card.drag-over', grid).forEach(c => { if (c !== card) c.classList.remove('drag-over'); });
+      card.classList.add('drag-over');
+      const rect = card.getBoundingClientRect();
+      const isAfter = (e.clientY - rect.top) > rect.height / 2
+                    || (e.clientX - rect.left) > rect.width / 2;
+      if (isAfter) {
+        if (card.nextElementSibling !== dragging) card.after(dragging);
+      } else {
+        if (card.previousElementSibling !== dragging) card.before(dragging);
+      }
+    });
+
+    card.addEventListener('dragleave', (e) => {
+      if (!card.contains(e.relatedTarget)) card.classList.remove('drag-over');
+    });
+
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('drag-over');
+    });
+  });
+}
+
+// ============================================================
+// Layout mode: resize cards (span 1/2/3), hide/show, export/import
+// ============================================================
+const CARD_META = {
+  weather:   { name: 'Počasí',           emoji: '⛅' },
+  planner:   { name: 'Plánovač',         emoji: '🗓' },
+  today:     { name: 'Dnešní úkoly',     emoji: '✅' },
+  tomorrow:  { name: 'Zítřejší úkoly',   emoji: '📆' },
+  habits:    { name: 'Návyky',           emoji: '🏆' },
+  team:      { name: '1:1 / Tým',        emoji: '👥' },
+  standup:   { name: 'Stand-up',         emoji: '📝' },
+  pomodoro:  { name: 'Pomodoro',         emoji: '🍅' },
+  'gcal-oauth': { name: 'Google kalendář', emoji: '🗓' },
+  quicklinks:{ name: 'Rychlé odkazy',    emoji: '🔗' },
+};
+
+function applyCardSizes() {
+  const sizes = store.get('dashboard-sizes', {});
+  $$('.card').forEach(card => {
+    const id = card.dataset.id;
+    card.classList.remove('span-2','span-3');
+    const sz = sizes[id];
+    if (sz === 2) card.classList.add('span-2');
+    else if (sz === 3) card.classList.add('span-3');
+  });
+}
+function applyCardVisibility() {
+  const hidden = store.get('dashboard-hidden', []);
+  $$('.card').forEach(card => {
+    card.classList.toggle('hidden-card', hidden.includes(card.dataset.id));
+  });
+  const panel = $('#hidden-cards-panel');
+  const chips = $('#hidden-cards-chips');
+  if (hidden.length && layoutMode) {
+    panel.classList.add('show');
+    chips.innerHTML = hidden.map(id => {
+      const m = CARD_META[id] || { name: id, emoji: '•' };
+      return `<span class="hidden-chip" data-id="${id}">${m.emoji} ${escapeHtml(m.name)} ⇡</span>`;
+    }).join('');
+    $$('.hidden-chip').forEach(c => c.onclick = () => {
+      const h = store.get('dashboard-hidden', []).filter(x => x !== c.dataset.id);
+      store.set('dashboard-hidden', h); applyCardVisibility();
+    });
+  } else {
+    panel.classList.remove('show');
+  }
+}
+
+let layoutMode = false;
+function injectCardControls() {
+  $$('.card').forEach(card => {
+    const cardHead = $('.card-head', card);
+    if (!cardHead) return;
+    let head = $('.tools', cardHead);
+    if (!head) {
+      head = document.createElement('div'); head.className = 'tools';
+      cardHead.appendChild(head);
+    }
+    if ($('.size-ctrl', head)) return;
+    const id = card.dataset.id;
+    const ctrl = document.createElement('div');
+    ctrl.className = 'size-ctrl';
+    ctrl.innerHTML = `
+      <button data-sz="1" title="Úzká (1 sloupec)">1×</button>
+      <button data-sz="2" title="Střední (2 sloupce)">2×</button>
+      <button data-sz="3" title="Široká (3 sloupce)">3×</button>`;
+    head.prepend(ctrl);
+    const hide = document.createElement('button');
+    hide.className = 'hide-card'; hide.title = 'Skrýt kartu'; hide.textContent = '⊘';
+    hide.onclick = () => {
+      const h = store.get('dashboard-hidden', []);
+      if (!h.includes(id)) h.push(id);
+      store.set('dashboard-hidden', h); applyCardVisibility();
+    };
+    head.appendChild(hide);
+    $$('button[data-sz]', ctrl).forEach(b => {
+      b.onclick = () => {
+        const sizes = store.get('dashboard-sizes', {});
+        sizes[id] = parseInt(b.dataset.sz, 10);
+        store.set('dashboard-sizes', sizes);
+        applyCardSizes();
+        updateSizeButtons();
+      };
+    });
+  });
+  updateSizeButtons();
+}
+function updateSizeButtons() {
+  const sizes = store.get('dashboard-sizes', {});
+  $$('.card').forEach(card => {
+    const id = card.dataset.id;
+    const cur = sizes[id] || (card.classList.contains('span-3') ? 3 : card.classList.contains('span-2') ? 2 : 1);
+    $$('.size-ctrl button', card).forEach(b => b.classList.toggle('active', parseInt(b.dataset.sz,10) === cur));
+  });
+}
+function toggleLayoutMode() {
+  layoutMode = !layoutMode;
+  document.body.classList.toggle('layout-mode', layoutMode);
+  $('#tt-layout').classList.toggle('on', layoutMode);
+  $$('.size-ctrl, .hide-card').forEach(el => el.style.display = layoutMode ? '' : 'none');
+  applyCardVisibility();
+}
+$('#tt-layout').addEventListener('click', toggleLayoutMode);
+
+// ============================================================
+// Export / Import (backup pro upgrade dashboardu)
+// ============================================================
+function exportAll() {
+  const data = {};
+  for (let i=0;i<localStorage.length;i++) {
+    const k = localStorage.key(i);
+    if (k.startsWith('dashboard-') || k.startsWith('gc-')) {
+      try { data[k] = JSON.parse(localStorage.getItem(k)); } catch { data[k] = localStorage.getItem(k); }
+    }
+  }
+  const blob = new Blob([JSON.stringify({ _version: 1, _exportedAt: new Date().toISOString(), data }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `dashboard-backup-${isoDate(today())}.json`; a.click();
+  URL.revokeObjectURL(url);
+}
+function importAll(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const data = parsed.data || parsed;
+      let count = 0;
+      Object.entries(data).forEach(([k,v]) => {
+        if (k.startsWith('dashboard-') || k.startsWith('gc-')) {
+          localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+          count++;
+        }
+      });
+      alert(`✅ Importováno ${count} záznamů. Dashboard se obnoví.`);
+      location.reload();
+    } catch (e) { alert('Import selhal: ' + e.message); }
+  };
+  reader.readAsText(file);
+}
+$('#tt-export').addEventListener('click', exportAll);
+$('#tt-import').addEventListener('click', () => $('#tt-import-file').click());
+$('#tt-import-file').addEventListener('change', (e) => {
+  const f = e.target.files[0]; if (f) importAll(f); e.target.value = '';
+});
+
+// ============================================================
+// Boot
+// ============================================================
+tickClock(); setInterval(tickClock, 1000);
+renderFavs();
+renderWeather();
+renderAllTaskViews();
+renderHabits();
+pomRender();
+renderTeam();
+renderSB();
+renderQL();
+gcInit(); // async — fetches /api/gc-status, then renders
+initDragAndDrop();
+applyCardSizes();
+applyCardVisibility();
+injectCardControls();
+// hide layout controls initially (until layout mode on)
+$$('.size-ctrl, .hide-card').forEach(el => el.style.display = 'none');
+</script>
+</body>
+</html>
